@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kana Studio - Luyện Viết & Kiểm Tra Hiragana / Katakana</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter cho tiếng Việt & Noto Sans JP / Klee One cho chữ Nhật chuẩn nét viết tay -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        jp: ['"Klee One"', '"Noto Sans JP"', 'serif'],
+                        jpsans: ['"Noto Sans JP"', 'sans-serif']
+                    },
+                    colors: {
+                        washi: {
+                            50: '#FCFBF7',
+                            100: '#F7F4EB',
+                            200: '#EDE7D5',
+                            300: '#DFD5B9',
+                            800: '#3E3A32',
+                            900: '#26231E'
+                        },
+                        aka: {
+                            500: '#D93829',
+                            600: '#BC2A1D',
+                            700: '#992015'
+                        },
+                        ai: {
+                            600: '#2B4C7E',
+                            700: '#1F3A60',
+                            800: '#162945'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F7F4EB;
+            color: #26231E;
+            background-image: radial-gradient(#DFD5B9 0.6px, transparent 0.6px);
+            background-size: 20px 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F4EB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #DFD5B9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #BC2A1D;
+        }
+
+        /* Vùng vẽ chống cuộn trang trên thiết bị cảm ứng */
+        .drawing-zone {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Lưới Genkouyoushi (ô tập viết Nhật Bản) */
+        .genkouyoushi-grid {
+            background-image: 
+                linear-gradient(to right, rgba(217, 56, 41, 0.25) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(217, 56, 41, 0.25) 1px, transparent 1px);
+            background-size: 50% 50%;
+            background-position: center center;
+        }
+        
+        /* Đường chéo phụ mờ trong ô luyện viết */
+        .genkouyoushi-diagonal {
+            background: 
+                linear-gradient(to top right, transparent calc(50% - 0.5px), rgba(217, 56, 41, 0.12) 50%, transparent calc(50% + 0.5px)),
+                linear-gradient(to bottom right, transparent calc(50% - 0.5px), rgba(217, 56, 41, 0.12) 50%, transparent calc(50% + 0.5px));
+        }
+
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-aka-500 selection:text-white">
+
+    <!-- Thanh điều hướng trên cùng (Header) -->
+    <header class="sticky top-0 z-30 bg-washi-50/95 backdrop-blur-md border-b border-washi-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Tên ứng dụng -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-aka-500 text-white flex items-center justify-center font-jp font-bold text-xl shadow-md shadow-aka-500/20">
+                    あ
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl tracking-tight text-washi-900 leading-none">
+                        Kana Studio <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-ai-600/10 text-ai-700 ml-1">日本語</span>
+                    </h1>
+                    <p class="text-xs text-washi-800/70 mt-0.5">Luyện viết, Đảo từ & Kiểm tra Hiragana / Katakana</p>
+                </div>
+            </div>
+
+            <!-- Thanh chuyển đổi 3 chế độ chính -->
+            <nav class="flex bg-washi-200/70 p-1 rounded-xl w-full sm:w-auto justify-between sm:justify-start">
+                <button onclick="switchMode('practice')" id="nav-practice" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-aka-600 shadow-sm flex items-center justify-center gap-1.5">
+                    <span>✍️</span> Luyện Viết
+                </button>
+                <button onclick="switchMode('quiz')" id="nav-quiz" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-washi-800 hover:text-washi-900 flex items-center justify-center gap-1.5">
+                    <span>🎯</span> Kiểm Tra
+                </button>
+                <button onclick="switchMode('chart')" id="nav-chart" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-washi-800 hover:text-washi-900 flex items-center justify-center gap-1.5">
+                    <span>📖</span> Bảng Chữ
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Bộ lọc dữ liệu & Thống kê nhanh -->
+    <section class="max-w-6xl w-full mx-auto px-4 pt-4">
+        <div class="bg-washi-50 rounded-2xl border border-washi-200 p-3.5 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            
+            <!-- Cụm chọn Bảng chữ & Nhóm hàng -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Chọn loại bảng chữ -->
+                <div class="inline-flex rounded-xl bg-washi-100 p-1 border border-washi-200">
+                    <button onclick="setAlphabet('hiragana')" id="btn-alpha-hiragana" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ai-600 text-white shadow-sm">
+                        Hiragana (あ)
+                    </button>
+                    <button onclick="setAlphabet('katakana')" id="btn-alpha-katakana" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-washi-800 hover:bg-washi-200/50">
+                        Katakana (ア)
+                    </button>
+                    <button onclick="setAlphabet('both')" id="btn-alpha-both" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-washi-800 hover:bg-washi-200/50">
+                        Cả hai
+                    </button>
+                </div>
+
+                <!-- Chọn nhóm hàng (Row Group) -->
+                <div class="relative flex-1 sm:flex-initial min-w-[175px]">
+                    <select id="group-select" onchange="setGroup(this.value)" class="w-full appearance-none bg-white border border-washi-300 text-washi-900 text-xs sm:text-sm font-medium rounded-xl px-3.5 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-ai-600/30 focus:border-ai-600 cursor-pointer">
+                        <option value="all">Tất cả các hàng (Cơ bản + Biến âm)</option>
+                        <option value="basic">Tất cả âm cơ bản (46 chữ)</option>
+                        <option value="a">Hàng A (あ・い・う・え・お)</option>
+                        <option value="k">Hàng K (か・き・く・け・こ)</option>
+                        <option value="s">Hàng S (さ・し・す・せ・そ)</option>
+                        <option value="t">Hàng T (た・ち・つ・て・と)</option>
+                        <option value="n">Hàng N (な・に・ぬ・ね・の)</option>
+                        <option value="h">Hàng H (は・ひ・ふ・へ・ほ)</option>
+                        <option value="m">Hàng M (ま・み・む・め・も)</option>
+                        <option value="y">Hàng Y (や・ゆ・よ)</option>
+                        <option value="r">Hàng R (ら・り・る・れ・ろ)</option>
+                        <option value="w">Hàng W / N (わ・を・ん)</option>
+                        <option value="dakuten">Biến âm Dakuten & Handakuten (が・ぱ...)</option>
+                        <option value="mistakes" id="opt-mistakes" disabled>⚠️ Chữ hay sai (0)</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-washi-800">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- Nút Đảo Vị Trí Từ (Shuffle) nổi bật -->
+                <button onclick="shuffleDeck(true)" id="btn-shuffle" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 border border-amber-500/30 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition active:scale-95" title="Xáo trộn ngẫu nhiên thứ tự các chữ cái">
+                    <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span>Đảo vị trí</span>
+                    <span id="shuffle-badge" class="hidden w-2 h-2 rounded-full bg-aka-500"></span>
+                </button>
+
+                <!-- Nút Gộp & Luyện Tập Từ Sai nổi bật -->
+                <button onclick="activateMistakePractice('practice', true)" id="btn-quick-mistakes" class="px-3.5 py-2 rounded-xl bg-aka-500/10 hover:bg-aka-500/20 text-aka-700 border border-aka-500/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95" title="Gộp tất cả các chữ đã làm sai để luyện tập riêng">
+                    <span>🔥 Luyện từ sai</span>
+                    <span id="quick-mistakes-badge" class="px-1.5 py-0.2 rounded-full bg-aka-500 text-white text-[11px] font-extrabold">0</span>
+                </button>
+            </div>
+
+            <!-- Cụm Thống kê phiên học -->
+            <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-washi-200 text-xs sm:text-sm">
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1">
+                        <span class="text-washi-800/70">Đã luyện:</span>
+                        <span id="stat-practiced" class="font-bold text-washi-900 bg-washi-200/70 px-2 py-0.5 rounded-md">0</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="text-washi-800/70">Đúng:</span>
+                        <span id="stat-accuracy" class="font-bold text-emerald-700 bg-emerald-500/15 px-2 py-0.5 rounded-md">--%</span>
+                    </div>
+                    <button onclick="openMistakesModal()" class="flex items-center gap-1 text-aka-600 hover:text-aka-700 font-bold underline decoration-aka-500/40 underline-offset-2">
+                        <span>Quản lý từ sai (<span id="stat-mistakes-count">0</span>)</span>
+                    </button>
+                    <button onclick="resetStudySession()" class="px-2.5 py-1 rounded-lg bg-washi-200/70 hover:bg-washi-300/70 text-washi-800 text-xs font-semibold transition active:scale-95" title="Xóa tiến trình phiên học hiện tại và bắt đầu lại từ đầu">
+                        ↺ Đặt lại phiên
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Nội dung chính (Main Workspace) -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+
+        <!-- ========================================================= -->
+        <!-- 1. CHẾ ĐỘ LUYỆN VIẾT (HANDWRITING PRACTICE)               -->
+        <!-- ========================================================= -->
+        <div id="view-practice" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            
+            <!-- Cột Trái: Thẻ chữ cái, Phát âm, Mẹo viết & Điều hướng -->
+            <div class="lg:col-span-5 bg-washi-50 rounded-3xl border border-washi-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <!-- Thanh tiến độ nhỏ trên thẻ -->
+                    <div class="flex items-center justify-between text-xs font-semibold text-washi-800/70 mb-2">
+                        <span id="practice-type-label" class="uppercase tracking-wider text-ai-700 bg-ai-600/10 px-2.5 py-1 rounded-md">Hiragana • Hàng A</span>
+                        <span id="practice-counter">1 / 46</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-washi-200 rounded-full overflow-hidden mb-5">
+                        <div id="practice-progress-bar" class="h-full bg-aka-500 transition-all duration-300" style="width: 2%"></div>
+                    </div>
+
+                    <!-- Chế độ hiển thị bình thường: Chữ lớn + Romaji + Nút nghe -->
+                    <div id="practice-normal-card" class="relative bg-washi-100/90 rounded-2xl border border-washi-200 p-6 flex flex-col items-center justify-center text-center">
+                        <button onclick="speakCurrentKana()" class="absolute top-3.5 right-3.5 w-10 h-10 rounded-xl bg-white hover:bg-aka-500 hover:text-white text-washi-800 border border-washi-200 shadow-xs flex items-center justify-center transition active:scale-90" title="Nghe phát âm tiếng Nhật">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        </button>
+
+                        <div id="practice-kana-display" class="font-jp text-8xl sm:text-9xl font-semibold text-washi-900 leading-none my-2 select-none">
+                            あ
+                        </div>
+                        <div id="practice-romaji-display" class="text-2xl sm:text-3xl font-bold text-aka-600 tracking-wide mt-2">
+                            a
+                        </div>
+                        <p id="practice-tip" class="text-xs sm:text-sm text-washi-800/80 mt-3 bg-white/80 px-3.5 py-2 rounded-xl border border-washi-200/80 leading-relaxed">
+                            💡 Mẹo viết: 3 nét: Nét ngang trên, nét dọc hơi cong xuống, và nét vòng lớn kết thúc phía dưới.
+                        </p>
+                    </div>
+
+                    <!-- Chế độ Chỉ nghe (Ẩn chữ & Romaji để nghe tự viết) -->
+                    <div id="practice-blind-card" class="hidden relative bg-ai-800 text-white rounded-2xl border border-ai-700 p-6 flex-col items-center justify-center text-center shadow-inner">
+                        <span class="px-3 py-1 rounded-full bg-white/10 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-3">
+                            🎧 Chế độ Nghe & Tự Nhớ Chữ
+                        </span>
+                        <button onclick="speakCurrentKana()" class="w-20 h-20 rounded-full bg-aka-500 hover:bg-aka-600 text-white shadow-lg shadow-aka-500/30 flex items-center justify-center transition active:scale-90 animate-pulse-soft" title="Bấm để nghe phát âm">
+                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        </button>
+                        <p class="text-xs sm:text-sm text-white/85 mt-4 font-medium">
+                            Hãy nghe âm thanh và tự viết chữ tương ứng sang bảng bên phải!
+                        </p>
+                        <button onclick="revealPracticeBlindAnswer()" class="mt-4 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-amber-200 border border-white/20 transition">
+                            👁️ Xem đáp án / Hiện chữ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Các tùy chọn hiển thị & Nút chuyển thẻ -->
+                <div class="mt-5 space-y-3">
+                    <!-- Công tắc 1: Hiện chữ mẫu mờ để tô theo -->
+                    <div id="tracing-toggle-row" class="flex items-center justify-between bg-washi-100 px-4 py-2.5 rounded-xl border border-washi-200 transition">
+                        <span class="text-xs sm:text-sm font-medium text-washi-900">Hiện chữ mẫu mờ để tô theo</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-tracing" checked onchange="toggleTracingGuide()" class="sr-only peer">
+                            <div class="w-10 h-5 bg-washi-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-ai-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- Công tắc 2: Chế độ Chỉ nghe (Ẩn cả chữ & Romaji) -->
+                    <div class="flex items-center justify-between bg-amber-500/10 px-4 py-2.5 rounded-xl border border-amber-500/25">
+                        <div>
+                            <span class="text-xs sm:text-sm font-bold text-amber-950 block">🎧 Chỉ nghe (Ẩn chữ & Romaji)</span>
+                            <span class="text-[11px] text-amber-900/75">Tắt gợi ý mặt chữ để luyện nghe & tự nhớ nét</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-blind-listen" onchange="toggleBlindListenMode()" class="sr-only peer">
+                            <div class="w-10 h-5 bg-washi-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-aka-500"></div>
+                        </label>
+                    </div>
+
+                    <!-- Nút Trước / Tiếp theo -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="prevKana()" class="py-3 px-4 rounded-xl bg-washi-100 hover:bg-washi-200 text-washi-900 font-semibold text-sm border border-washi-300 flex items-center justify-center gap-1.5 transition active:scale-95">
+                            ← Chữ trước
+                        </button>
+                        <button onclick="nextKana()" class="py-3 px-4 rounded-xl bg-ai-600 hover:bg-ai-700 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                            Chữ tiếp theo →
+                        </button>
+                    </div>
+
+                    <!-- Đánh dấu tự đánh giá -->
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <button onclick="recordPracticeResult(false)" class="py-2.5 px-3 rounded-xl bg-aka-500/10 hover:bg-aka-500/20 text-aka-700 font-semibold text-xs sm:text-sm border border-aka-500/25 transition">
+                            ⚠️ Cần luyện thêm
+                        </button>
+                        <button onclick="recordPracticeResult(true)" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 font-semibold text-xs sm:text-sm border border-emerald-500/30 transition">
+                            ✅ Đã nhớ cách viết
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột Phải: Bảng Vẽ Luyện Viết (Canvas Genkouyoushi) -->
+            <div class="lg:col-span-7 bg-washi-50 rounded-3xl border border-washi-200 p-5 sm:p-6 shadow-sm flex flex-col items-center">
+                
+                <!-- Thanh công cụ bút vẽ -->
+                <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-washi-200">
+                    <!-- Chọn màu mực -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-washi-800/70">Mực bút:</span>
+                        <button onclick="setBrushColor('#1E1B18', this)" class="color-btn w-6 h-6 rounded-full bg-[#1E1B18] ring-2 ring-offset-2 ring-ai-600 transition" title="Mực đen Sumi"></button>
+                        <button onclick="setBrushColor('#2B4C7E', this)" class="color-btn w-6 h-6 rounded-full bg-[#2B4C7E] transition" title="Xanh Indigo"></button>
+                        <button onclick="setBrushColor('#D93829', this)" class="color-btn w-6 h-6 rounded-full bg-[#D93829] transition" title="Đỏ Aka"></button>
+                    </div>
+
+                    <!-- Chọn độ dày nét -->
+                    <div class="flex items-center gap-1.5 bg-washi-100 p-1 rounded-xl border border-washi-200">
+                        <button onclick="setBrushSize(7, this)" class="size-btn px-2 py-0.5 rounded-lg text-xs font-semibold text-washi-800 hover:bg-white transition">Mảnh</button>
+                        <button onclick="setBrushSize(11, this)" class="size-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-white text-ai-700 shadow-sm transition">Vừa</button>
+                        <button onclick="setBrushSize(16, this)" class="size-btn px-2 py-0.5 rounded-lg text-xs font-semibold text-washi-800 hover:bg-white transition">Đậm</button>
+                    </div>
+
+                    <!-- Hoàn tác & Xóa bảng -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="undoStroke('practice')" class="px-3 py-1.5 rounded-xl bg-washi-100 hover:bg-washi-200 text-washi-900 text-xs font-semibold border border-washi-200 transition active:scale-95">
+                            ↩ Hoàn tác
+                        </button>
+                        <button onclick="clearCanvas('practice')" class="px-3 py-1.5 rounded-xl bg-aka-500/10 hover:bg-aka-500/20 text-aka-700 text-xs font-semibold border border-aka-500/20 transition active:scale-95">
+                            🗑️ Xóa bảng
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Khung Canvas vuông chuẩn ô tập viết Nhật -->
+                <div class="relative w-full max-w-[380px] aspect-square bg-white rounded-2xl border-2 border-aka-500/40 shadow-inner overflow-hidden genkouyoushi-grid genkouyoushi-diagonal">
+                    <!-- Lớp chữ mẫu mờ nằm dưới cùng để tô theo -->
+                    <div id="practice-guide-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none select-none transition-opacity duration-200">
+                        <span id="practice-guide-char" class="font-jp text-[240px] sm:text-[270px] text-washi-900/15 leading-none">あ</span>
+                    </div>
+
+                    <!-- Canvas vẽ chính -->
+                    <canvas id="practice-canvas" class="relative z-10 w-full h-full cursor-crosshair drawing-zone"></canvas>
+
+                    <!-- Huy hiệu chấm điểm độ khớp nét viết -->
+                    <div id="practice-score-badge" class="hidden absolute bottom-3 left-3 right-3 z-20 bg-washi-900/95 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center justify-between">
+                        <div>
+                            <div id="score-title" class="font-bold text-sm text-emerald-400">Độ khớp nét: 88%</div>
+                            <div id="score-desc" class="text-xs text-white/80">Nét viết cân đối, đúng trọng tâm ô!</div>
+                        </div>
+                        <button onclick="hideScoreBadge()" class="text-white/60 hover:text-white text-xs px-2 py-1">✕</button>
+                    </div>
+                </div>
+
+                <!-- Nút Chấm điểm nét viết tự động -->
+                <div class="w-full max-w-[380px] mt-4 flex items-center gap-3">
+                    <button onclick="evaluateHandwriting()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-aka-500 to-aka-600 hover:from-aka-600 hover:to-aka-700 text-white font-semibold text-sm shadow-md shadow-aka-500/20 flex items-center justify-center gap-2 transition active:scale-95">
+                        <span>✨</span> Kiểm tra độ khớp nét viết
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 2. CHẾ ĐỘ KIỂM TRA & ĐẢO TỪ (QUIZ & SHUFFLE)              -->
+        <!-- ========================================================= -->
+        <div id="view-quiz" class="hidden max-w-3xl mx-auto">
+            <div class="bg-washi-50 rounded-3xl border border-washi-200 p-5 sm:p-8 shadow-sm">
+                
+                <!-- Bộ chọn kiểu kiểm tra -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-washi-200">
+                    <div class="inline-flex rounded-xl bg-washi-200/70 p-1">
+                        <button onclick="setQuizSubMode('write')" id="btn-quiz-write" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-ai-700 shadow-sm transition">
+                            ✍️ Nghe / Đọc Romaji → Tự Viết
+                        </button>
+                        <button onclick="setQuizSubMode('choice')" id="btn-quiz-choice" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-washi-800 hover:text-washi-900 transition">
+                            ⚡ Trắc Nghiệm Đảo Đáp Án
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs font-semibold text-washi-800/75">
+                        <span>Câu hỏi: <strong id="quiz-progress" class="text-washi-900">1 / 46</strong></span>
+                        <span>•</span>
+                        <button onclick="shuffleDeck(true)" class="text-aka-600 hover:underline">Xáo trộn lại</button>
+                    </div>
+                </div>
+
+                <!-- A. KIỂM TRA TỰ VIẾT TỪ ROMAJI -->
+                <div id="quiz-sub-write" class="mt-6 flex flex-col items-center">
+                    <div class="text-center mb-4">
+                        <span id="quiz-write-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-ai-600/10 text-ai-700 mb-2">
+                            Viết chữ Hiragana tương ứng
+                        </span>
+                        <div class="flex items-center justify-center gap-3">
+                            <h2 id="quiz-write-prompt" class="text-5xl sm:text-6xl font-extrabold text-aka-600 tracking-wide">ka</h2>
+                            <button onclick="speakCurrentKana()" class="w-11 h-11 rounded-full bg-washi-100 hover:bg-aka-500 hover:text-white border border-washi-300 flex items-center justify-center transition active:scale-90" title="Nghe lại phát âm">
+                                🔊
+                            </button>
+                        </div>
+                        <p class="text-xs text-washi-800/65 mt-1">Viết chữ vào khung bên dưới, sau đó bấm "Hiện đáp án" để đối chiếu</p>
+                    </div>
+
+                    <!-- Khung Canvas kiểm tra viết -->
+                    <div class="relative w-full max-w-[330px] aspect-square bg-white rounded-2xl border-2 border-ai-600/40 shadow-inner overflow-hidden genkouyoushi-grid genkouyoushi-diagonal">
+                        <!-- Đáp án ẩn, chỉ hiện khi bấm Hiện đáp án -->
+                        <div id="quiz-answer-reveal" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none select-none bg-emerald-500/5">
+                            <span id="quiz-answer-char" class="font-jp text-[210px] text-aka-500/35 leading-none">か</span>
+                        </div>
+                        <canvas id="quiz-canvas" class="relative z-10 w-full h-full cursor-crosshair drawing-zone"></canvas>
+                    </div>
+
+                    <!-- Công cụ xóa / hoàn tác nhanh -->
+                    <div class="flex items-center gap-3 mt-3">
+                        <button onclick="undoStroke('quiz')" class="px-3 py-1.5 rounded-lg bg-washi-100 hover:bg-washi-200 text-xs font-semibold text-washi-800 border border-washi-200">
+                            ↩ Hoàn tác
+                        </button>
+                        <button onclick="clearCanvas('quiz')" class="px-3 py-1.5 rounded-lg bg-washi-100 hover:bg-washi-200 text-xs font-semibold text-washi-800 border border-washi-200">
+                            🗑️ Xóa bảng
+                        </button>
+                    </div>
+
+                    <!-- Bước 1: Nút Hiện đáp án -->
+                    <div id="quiz-write-step1" class="w-full max-w-[330px] mt-4">
+                        <button onclick="revealQuizWriteAnswer()" class="w-full py-3.5 rounded-xl bg-ai-600 hover:bg-ai-700 text-white font-bold text-sm shadow-md transition active:scale-95">
+                            👁️ Hiện đáp án để đối chiếu
+                        </button>
+                    </div>
+
+                    <!-- Bước 2: Chấm điểm Đúng / Sai sau khi xem đáp án -->
+                    <div id="quiz-write-step2" class="hidden w-full max-w-[330px] mt-4 space-y-2">
+                        <p class="text-center text-xs font-semibold text-washi-800">Bạn viết có khớp với mẫu chữ đỏ mờ không?</p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="submitQuizWrite(false)" class="py-3 rounded-xl bg-aka-500 hover:bg-aka-600 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                ✕ Viết sai (Ôn lại)
+                            </button>
+                            <button onclick="submitQuizWrite(true)" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                ✓ Viết đúng!
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B. KIỂM TRA TRẮC NGHIỆM ĐẢO ĐÁP ÁN -->
+                <div id="quiz-sub-choice" class="hidden mt-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <span id="quiz-choice-direction-label" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/15 text-amber-900">
+                            Chọn phiên âm Romaji đúng cho chữ sau:
+                        </span>
+                        <button onclick="toggleChoiceDirection()" class="text-xs font-semibold text-ai-700 hover:underline flex items-center gap-1">
+                            ⇄ Đổi chiều hỏi (Nhật ↔ Romaji)
+                        </button>
+                    </div>
+
+                    <!-- Thẻ câu hỏi -->
+                    <div class="bg-washi-100 rounded-2xl border border-washi-200 py-8 px-4 flex flex-col items-center justify-center relative">
+                        <button onclick="speakCurrentKana()" class="absolute top-3 right-3 w-9 h-9 rounded-xl bg-white border border-washi-200 flex items-center justify-center hover:bg-aka-500 hover:text-white transition" title="Nghe phát âm">
+                            🔊
+                        </button>
+                        <span id="quiz-choice-type" class="text-xs font-bold uppercase tracking-widest text-washi-800/50 mb-1">HIRAGANA</span>
+                        <div id="quiz-choice-question" class="font-jp text-7xl sm:text-8xl font-bold text-washi-900 my-2 select-none">
+                            す
+                        </div>
+                    </div>
+
+                    <!-- 4 Lựa chọn đảo ngẫu nhiên -->
+                    <div id="quiz-options-grid" class="grid grid-cols-2 gap-3 sm:gap-4 mt-5">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <!-- Phản hồi sau khi chọn -->
+                    <div id="quiz-choice-feedback" class="hidden mt-4 p-3.5 rounded-xl text-center text-sm font-semibold"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 3. BẢNG TRA CỨU NHANH (FULL KANA CHART)                   -->
+        <!-- ========================================================= -->
+        <div id="view-chart" class="hidden space-y-6">
+            <div class="bg-washi-50 rounded-3xl border border-washi-200 p-4 sm:p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-washi-900">Bảng Chữ Cái Đầy Đủ (Gojuon & Dakuten)</h2>
+                        <p class="text-xs sm:text-sm text-washi-800/70">Bấm vào bất kỳ chữ nào để nghe phát âm chuẩn và mở ngay khung luyện viết chữ đó.</p>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-washi-200/70 p-1 self-start">
+                        <button onclick="setChartTab('hiragana')" id="chart-tab-hiragana" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-aka-600 shadow-sm">
+                            Bảng Hiragana
+                        </button>
+                        <button onclick="setChartTab('katakana')" id="chart-tab-katakana" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-washi-800">
+                            Bảng Katakana
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lưới 5 cột A - I - U - E - O -->
+                <div class="mb-2 grid grid-cols-5 gap-2 text-center text-xs font-bold text-washi-800/50 uppercase">
+                    <div>A</div><div>I</div><div>U</div><div>E</div><div>O</div>
+                </div>
+                <div id="chart-grid-basic" class="grid grid-cols-5 gap-2 sm:gap-3">
+                    <!-- Render bằng JS -->
+                </div>
+
+                <h3 class="text-sm font-bold text-washi-800 uppercase tracking-wider mt-8 mb-3 pt-5 border-t border-washi-200">
+                    Biến Âm (Dakuten ゛ & Handakuten ゜)
+                </h3>
+                <div id="chart-grid-dakuten" class="grid grid-cols-5 gap-2 sm:gap-3">
+                    <!-- Render bằng JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Danh sách chữ hay sai / Cần ôn tập -->
+    <div id="mistakes-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-washi-50 rounded-3xl border border-washi-200 max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-washi-200">
+                <div>
+                    <h3 class="font-bold text-lg text-washi-900 flex items-center gap-2">
+                        <span>🔥</span> Kho Từ Sai Đã Gộp (<span id="modal-mistakes-total">0</span>)
+                    </h3>
+                    <p class="text-xs text-washi-800/70 mt-0.5">Tự động lưu trữ các chữ viết lệch nét hoặc trả lời sai để ôn tập riêng.</p>
+                </div>
+                <button onclick="closeMistakesModal()" class="w-8 h-8 rounded-full hover:bg-washi-200 flex items-center justify-center text-washi-800">✕</button>
+            </div>
+
+            <!-- Tùy chọn tự động gỡ khỏi danh sách khi làm đúng -->
+            <div class="mt-3 flex items-center justify-between bg-washi-100 px-3.5 py-2 rounded-xl border border-washi-200">
+                <span class="text-xs font-semibold text-washi-900">Tự động xóa chữ khỏi danh sách khi luyện đúng</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="toggle-auto-remove-mistake" checked onchange="state.autoRemoveMistake = this.checked" class="sr-only peer">
+                    <div class="w-9 h-5 bg-washi-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                </label>
+            </div>
+            
+            <div id="mistakes-list-container" class="my-4 max-h-64 overflow-y-auto pr-1">
+                <!-- Render bằng JS -->
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-washi-200">
+                <button onclick="clearMistakes()" id="btn-clear-mistakes" class="px-3 py-2 rounded-xl text-xs font-semibold text-washi-800 hover:bg-washi-200 transition">
+                    🗑️ Xóa tất cả
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="activateMistakePractice('quiz', true)" id="btn-quiz-mistakes" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-ai-600 hover:bg-ai-700 text-white shadow-sm transition">
+                        🎯 Kiểm tra nhóm sai
+                    </button>
+                    <button onclick="activateMistakePractice('practice', true)" id="btn-practice-mistakes" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-aka-500 hover:bg-aka-600 text-white shadow-sm transition">
+                        ✍️ Luyện viết nhóm sai
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo nổi (Toast Notification) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div id="toast-message" class="bg-washi-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+            Đã đảo ngẫu nhiên thứ tự!
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DỮ LIỆU ĐẦY ĐỦ 2 BẢNG CHỮ CÁI HIRAGANA & KATAKANA
+         * Bao gồm: ký tự, phiên âm romaji, nhóm hàng (group), loại (basic/dakuten), và mẹo nhớ nét viết.
+         */
+        const KANA_DATA = [
+            // Hàng A
+            { id: 'h_a', type: 'hiragana', char: 'あ', romaji: 'a', group: 'a', kind: 'basic', tip: '3 nét: Nét ngang trên, nét dọc hơi cong xuống, và nét vòng lớn kết thúc phía dưới.' },
+            { id: 'h_i', type: 'hiragana', char: 'い', romaji: 'i', group: 'a', kind: 'basic', tip: '2 nét: Nét trái dài có móc hất nhẹ lên, nét phải ngắn và hơi nghiêng.' },
+            { id: 'h_u', type: 'hiragana', char: 'う', romaji: 'u', group: 'a', kind: 'basic', tip: '2 nét: Nét phẩy ngắn phía trên và nét cong mềm mại kéo dài xuống dưới.' },
+            { id: 'h_e', type: 'hiragana', char: 'え', romaji: 'e', group: 'a', kind: 'basic', tip: '2 nét: Nét phẩy trên đầu, sau đó viết liền mạch như chữ Z uốn lượn.' },
+            { id: 'h_o', type: 'hiragana', char: 'お', romaji: 'o', group: 'a', kind: 'basic', tip: '3 nét: Nét ngang, nét dọc vòng tròn lớn bên dưới và dấu phẩy nhỏ góc phải.' },
+            // Hàng K
+            { id: 'h_ka', type: 'hiragana', char: 'か', romaji: 'ka', group: 'k', kind: 'basic', tip: '3 nét: Nét gập móc trước, nét phẩy cắt ngang và dấu phẩy bên phải.' },
+            { id: 'h_ki', type: 'hiragana', char: 'き', romaji: 'ki', group: 'k', kind: 'basic', tip: '4 nét: Hai nét ngang song song, nét chéo cắt qua và nét cong đáy.' },
+            { id: 'h_ku', type: 'hiragana', char: 'く', romaji: 'ku', group: 'k', kind: 'basic', tip: '1 nét duy nhất: Gập góc nhọn hướng sang trái giống mỏ chim.' },
+            { id: 'h_ke', type: 'hiragana', char: 'け', romaji: 'ke', group: 'k', kind: 'basic', tip: '3 nét: Nét dọc trái có móc, nét ngang phải và nét dọc uốn vào trong.' },
+            { id: 'h_ko', type: 'hiragana', char: 'こ', romaji: 'ko', group: 'k', kind: 'basic', tip: '2 nét: Nét ngang trên có móc nhẹ, nét cong dưới giống chiếc bát.' },
+            // Hàng S
+            { id: 'h_sa', type: 'hiragana', char: 'さ', romaji: 'sa', group: 's', kind: 'basic', tip: '3 nét: Nét ngang, nét chéo cắt qua và nét cong đáy giống chữ き.' },
+            { id: 'h_shi', type: 'hiragana', char: 'し', romaji: 'shi', group: 's', kind: 'basic', tip: '1 nét duy nhất: Kéo thẳng từ trên xuống rồi uốn cong lên bên phải như lưỡi câu.' },
+            { id: 'h_su', type: 'hiragana', char: 'す', romaji: 'su', group: 's', kind: 'basic', tip: '2 nét: Nét ngang dài, nét dọc thắt nút tròn ở giữa rồi kéo xuống.' },
+            { id: 'h_se', type: 'hiragana', char: 'せ', romaji: 'se', group: 's', kind: 'basic', tip: '3 nét: Nét ngang dài, nét dọc phải có móc, nét dọc trái ôm lấy đáy.' },
+            { id: 'h_so', type: 'hiragana', char: 'そ', romaji: 'so', group: 's', kind: 'basic', tip: '1 nét liền mạch: Zíc-zắc phía trên nối liền vòng cung bên dưới.' },
+            // Hàng T
+            { id: 'h_ta', type: 'hiragana', char: 'た', romaji: 'ta', group: 't', kind: 'basic', tip: '4 nét: Chữ thập bên trái và hai nét ngang giống chữ こ bên phải.' },
+            { id: 'h_chi', type: 'hiragana', char: 'ち', romaji: 'chi', group: 't', kind: 'basic', tip: '2 nét: Nét ngang trên, nét dọc uốn vòng cung lớn sang phải giống số 5.' },
+            { id: 'h_tsu', type: 'hiragana', char: 'つ', romaji: 'tsu', group: 't', kind: 'basic', tip: '1 nét duy nhất: Vòng cung lớn mượt mà từ trái sang phải rồi cuộn xuống.' },
+            { id: 'h_te', type: 'hiragana', char: 'て', romaji: 'te', group: 't', kind: 'basic', tip: '1 nét duy nhất: Nét ngang ngắn rồi uốn cong hình chữ C lớn.' },
+            { id: 'h_to', type: 'hiragana', char: 'と', romaji: 'to', group: 't', kind: 'basic', tip: '2 nét: Nét phẩy ngắn bên trái và nét cong ôm lấy từ bên phải.' },
+            // Hàng N
+            { id: 'h_na', type: 'hiragana', char: 'な', romaji: 'na', group: 'n', kind: 'basic', tip: '4 nét: Chữ thập bên trái, dấu phẩy trên phải và nét thắt nút bên dưới.' },
+            { id: 'h_ni', type: 'hiragana', char: 'に', romaji: 'ni', group: 'n', kind: 'basic', tip: '3 nét: Nét dọc trái có móc và hai nét ngang ngắn bên phải (giống こ).' },
+            { id: 'h_nu', type: 'hiragana', char: 'ぬ', romaji: 'nu', group: 'n', kind: 'basic', tip: '2 nét: Nét chéo trái, sau đó uốn vòng lớn kết thúc bằng nút thắt nhỏ.' },
+            { id: 'h_ne', type: 'hiragana', char: 'ね', romaji: 'ne', group: 'n', kind: 'basic', tip: '2 nét: Nét dọc thẳng đứng bên trái, nét phải zíc-zắc và thắt nút.' },
+            { id: 'h_no', type: 'hiragana', char: 'の', romaji: 'no', group: 'n', kind: 'basic', tip: '1 nét duy nhất: Bắt đầu từ giữa kéo xuống trái rồi vòng tròn ôm trọn.' },
+            // Hàng H
+            { id: 'h_ha', type: 'hiragana', char: 'は', romaji: 'ha', group: 'h', kind: 'basic', tip: '3 nét: Nét dọc trái, nét ngang phải và nét dọc thắt nút ở chân.' },
+            { id: 'h_hi', type: 'hiragana', char: 'ひ', romaji: 'hi', group: 'h', kind: 'basic', tip: '1 nét duy nhất: Vòng cung chữ U sâu như nụ cười, kéo chéo lên góc phải.' },
+            { id: 'h_fu', type: 'hiragana', char: 'ふ', romaji: 'fu', group: 'h', kind: 'basic', tip: '4 nét: Dấu chấm trên đỉnh, nét cong giữa và hai dấu phẩy hai bên.' },
+            { id: 'h_he', type: 'hiragana', char: 'へ', romaji: 'he', group: 'h', kind: 'basic', tip: '1 nét duy nhất: Đỉnh núi nhọn, sườn trái ngắn và dốc phải thoải dài.' },
+            { id: 'h_ho', type: 'hiragana', char: 'ほ', romaji: 'ho', group: 'h', kind: 'basic', tip: '4 nét: Giống chữ は nhưng có thêm một nét ngang song song bên phải.' },
+            // Hàng M
+            { id: 'h_ma', type: 'hiragana', char: 'ま', romaji: 'ma', group: 'm', kind: 'basic', tip: '3 nét: Hai nét ngang song song, nét dọc cắt qua và thắt nút ở đáy.' },
+            { id: 'h_mi', type: 'hiragana', char: 'み', romaji: 'mi', group: 'm', kind: 'basic', tip: '2 nét: Nét uốn số 2 thắt nút đáy và nét phẩy cắt chéo bên phải.' },
+            { id: 'h_mu', type: 'hiragana', char: 'む', romaji: 'mu', group: 'm', kind: 'basic', tip: '3 nét: Nét ngang, nét dọc thắt nút uốn sang phải và dấu phẩy trên.' },
+            { id: 'h_me', type: 'hiragana', char: 'め', romaji: 'me', group: 'm', kind: 'basic', tip: '2 nét: Giống chữ ぬ nhưng không có nút thắt ở đuôi nét thứ hai.' },
+            { id: 'h_mo', type: 'hiragana', char: 'も', romaji: 'mo', group: 'm', kind: 'basic', tip: '3 nét: Viết nét cong móc trước, sau đó gạch hai nét ngang cắt qua.' },
+            // Hàng Y
+            { id: 'h_ya', type: 'hiragana', char: 'や', romaji: 'ya', group: 'y', kind: 'basic', tip: '3 nét: Nét cong lớn từ trái sang phải, dấu phẩy trên và nét chéo cắt qua.' },
+            { id: 'h_yu', type: 'hiragana', char: 'ゆ', romaji: 'yu', group: 'y', kind: 'basic', tip: '2 nét: Nét dọc uốn vòng lớn như con cá, nét dọc thứ hai cắt thẳng xuống.' },
+            { id: 'h_yo', type: 'hiragana', char: 'よ', romaji: 'yo', group: 'y', kind: 'basic', tip: '2 nét: Nét ngang ngắn bên phải nối vào nét dọc thắt nút dưới đáy.' },
+            // Hàng R
+            { id: 'h_ra', type: 'hiragana', char: 'ら', romaji: 'ra', group: 'r', kind: 'basic', tip: '2 nét: Dấu phẩy trên đỉnh, nét dưới kéo thẳng rồi uốn vòng sang phải.' },
+            { id: 'h_ri', type: 'hiragana', char: 'り', romaji: 'ri', group: 'r', kind: 'basic', tip: '2 nét: Nét trái ngắn có móc hất nhẹ, nét phải dài và uốn mềm xuống.' },
+            { id: 'h_ru', type: 'hiragana', char: 'る', romaji: 'ru', group: 'r', kind: 'basic', tip: '1 nét duy nhất: Giống số 3 nhưng đuôi cuộn thành một vòng tròn nhỏ.' },
+            { id: 'h_re', type: 'hiragana', char: 'れ', romaji: 're', group: 'r', kind: 'basic', tip: '2 nét: Nét dọc trái thẳng, nét phải zíc-zắc rồi hất nhẹ ra ngoài.' },
+            { id: 'h_ro', type: 'hiragana', char: 'ろ', romaji: 'ro', group: 'r', kind: 'basic', tip: '1 nét duy nhất: Giống chữ る (số 3) nhưng phần đuôi để mở không cuộn.' },
+            // Hàng W / N
+            { id: 'h_wa', type: 'hiragana', char: 'わ', romaji: 'wa', group: 'w', kind: 'basic', tip: '2 nét: Nét dọc thẳng đứng bên trái, nét phải vòng rộng sang bên phải.' },
+            { id: 'h_wo', type: 'hiragana', char: 'を', romaji: 'wo', group: 'w', kind: 'basic', tip: '3 nét: Nét ngang, nét gập bậc thang giữa và nét cong ôm lấy đáy.' },
+            { id: 'h_n', type: 'hiragana', char: 'ん', romaji: 'n', group: 'w', kind: 'basic', tip: '1 nét duy nhất: Nét chéo dài như chữ h viết thảo mềm mại.' },
+
+            // HIRAGANA DAKUTEN & HANDAKUTEN
+            { id: 'h_ga', type: 'hiragana', char: 'が', romaji: 'ga', group: 'dakuten', kind: 'dakuten', tip: 'Chữ か thêm hai dấu phẩy nhỏ (Tentens) ở góc trên bên phải.' },
+            { id: 'h_gi', type: 'hiragana', char: 'ぎ', romaji: 'gi', group: 'dakuten', kind: 'dakuten', tip: 'Chữ き thêm hai dấu phẩy nhỏ ở góc trên bên phải.' },
+            { id: 'h_gu', type: 'hiragana', char: 'ぐ', romaji: 'gu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ く thêm hai dấu phẩy nhỏ ở góc trên bên phải.' },
+            { id: 'h_ge', type: 'hiragana', char: 'げ', romaji: 'ge', group: 'dakuten', kind: 'dakuten', tip: 'Chữ け thêm hai dấu phẩy nhỏ ở góc trên bên phải.' },
+            { id: 'h_go', type: 'hiragana', char: 'ご', romaji: 'go', group: 'dakuten', kind: 'dakuten', tip: 'Chữ こ thêm hai dấu phẩy nhỏ ở góc trên bên phải.' },
+            { id: 'h_za', type: 'hiragana', char: 'ざ', romaji: 'za', group: 'dakuten', kind: 'dakuten', tip: 'Chữ さ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_ji', type: 'hiragana', char: 'じ', romaji: 'ji', group: 'dakuten', kind: 'dakuten', tip: 'Chữ し thêm hai dấu phẩy nhỏ (phát âm là ji).' },
+            { id: 'h_zu', type: 'hiragana', char: 'ず', romaji: 'zu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ す thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_ze', type: 'hiragana', char: 'ぜ', romaji: 'ze', group: 'dakuten', kind: 'dakuten', tip: 'Chữ せ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_zo', type: 'hiragana', char: 'ぞ', romaji: 'zo', group: 'dakuten', kind: 'dakuten', tip: 'Chữ そ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_da', type: 'hiragana', char: 'だ', romaji: 'da', group: 'dakuten', kind: 'dakuten', tip: 'Chữ た thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_de', type: 'hiragana', char: 'で', romaji: 'de', group: 'dakuten', kind: 'dakuten', tip: 'Chữ て thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_do', type: 'hiragana', char: 'ど', romaji: 'do', group: 'dakuten', kind: 'dakuten', tip: 'Chữ と thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_ba', type: 'hiragana', char: 'ば', romaji: 'ba', group: 'dakuten', kind: 'dakuten', tip: 'Chữ は thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_bi', type: 'hiragana', char: 'び', romaji: 'bi', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ひ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_bu', type: 'hiragana', char: 'ぶ', romaji: 'bu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ふ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_be', type: 'hiragana', char: 'べ', romaji: 'be', group: 'dakuten', kind: 'dakuten', tip: 'Chữ へ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_bo', type: 'hiragana', char: 'ぼ', romaji: 'bo', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ほ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'h_pa', type: 'hiragana', char: 'ぱ', romaji: 'pa', group: 'dakuten', kind: 'dakuten', tip: 'Chữ は thêm vòng tròn nhỏ (Handakuten) ở góc trên bên phải.' },
+            { id: 'h_pi', type: 'hiragana', char: 'ぴ', romaji: 'pi', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ひ thêm vòng tròn nhỏ (Handakuten).' },
+            { id: 'h_pu', type: 'hiragana', char: 'ぷ', romaji: 'pu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ふ thêm vòng tròn nhỏ (Handakuten).' },
+            { id: 'h_pe', type: 'hiragana', char: 'ぺ', romaji: 'pe', group: 'dakuten', kind: 'dakuten', tip: 'Chữ へ thêm vòng tròn nhỏ (Handakuten).' },
+            { id: 'h_po', type: 'hiragana', char: 'ぽ', romaji: 'po', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ほ thêm vòng tròn nhỏ (Handakuten).' },
+
+            // ================= KATAKANA =================
+            // Hàng A
+            { id: 'k_a', type: 'katakana', char: 'ア', romaji: 'a', group: 'a', kind: 'basic', tip: '2 nét: Nét ngang gập góc nhọn trên đầu, nét phẩy cong xuống dưới.' },
+            { id: 'k_i', type: 'katakana', char: 'イ', romaji: 'i', group: 'a', kind: 'basic', tip: '2 nét: Nét phẩy chéo từ phải sang trái và nét dọc thẳng đứng.' },
+            { id: 'k_u', type: 'katakana', char: 'ウ', romaji: 'u', group: 'a', kind: 'basic', tip: '3 nét: Nét dọc đỉnh, nét dọc trái và nét ngang gập phẩy dài.' },
+            { id: 'k_e', type: 'katakana', char: 'エ', romaji: 'e', group: 'a', kind: 'basic', tip: '3 nét: Giống chữ I in hoa: ngang trên, dọc giữa và ngang đáy.' },
+            { id: 'k_o', type: 'katakana', char: 'オ', romaji: 'o', group: 'a', kind: 'basic', tip: '3 nét: Nét ngang, nét dọc có móc và nét phẩy chéo bên trái.' },
+            // Hàng K
+            { id: 'k_ka', type: 'katakana', char: 'カ', romaji: 'ka', group: 'k', kind: 'basic', tip: '2 nét: Giống chữ か nhưng góc cạnh dứt khoát và không có dấu phẩy.' },
+            { id: 'k_ki', type: 'katakana', char: 'キ', romaji: 'ki', group: 'k', kind: 'basic', tip: '3 nét: Hai nét ngang hơi chếch lên và một nét chéo cắt qua.' },
+            { id: 'k_ku', type: 'katakana', char: 'ク', romaji: 'ku', group: 'k', kind: 'basic', tip: '2 nét: Nét phẩy ngắn bên trái và nét ngang gập kéo dài xuống.' },
+            { id: 'k_ke', type: 'katakana', char: 'ケ', romaji: 'ke', group: 'k', kind: 'basic', tip: '3 nét: Nét phẩy trái, nét ngang dài và nét phẩy giữa kéo xuống.' },
+            { id: 'k_ko', type: 'katakana', char: 'コ', romaji: 'ko', group: 'k', kind: 'basic', tip: '2 nét: Nét ngang gập vuông góc phải và nét ngang đáy đóng lại.' },
+            // Hàng S
+            { id: 'k_sa', type: 'katakana', char: 'サ', romaji: 'sa', group: 's', kind: 'basic', tip: '3 nét: Nét ngang dài, nét dọc ngắn bên trái và nét dọc dài bên phải.' },
+            { id: 'k_shi', type: 'katakana', char: 'シ', romaji: 'shi', group: 's', kind: 'basic', tip: '3 nét: Hai dấu phẩy xếp dọc và nét hất từ dưới lên trên (mặt cười).' },
+            { id: 'k_su', type: 'katakana', char: 'ス', romaji: 'su', group: 's', kind: 'basic', tip: '2 nét: Nét ngang gập phẩy dài và nét phẩy ngắn đá sang phải.' },
+            { id: 'k_se', type: 'katakana', char: 'セ', romaji: 'se', group: 's', kind: 'basic', tip: '2 nét: Nét ngang móc nhọn trên đầu, nét dọc gập vuông góc dưới.' },
+            { id: 'k_so', type: 'katakana', char: 'ソ', romaji: 'so', group: 's', kind: 'basic', tip: '2 nét: Dấu phẩy trên và nét phẩy dài kéo từ trên xuống dưới.' },
+            // Hàng T
+            { id: 'k_ta', type: 'katakana', char: 'タ', romaji: 'ta', group: 't', kind: 'basic', tip: '3 nét: Giống chữ ク nhưng có thêm một dấu phẩy nhỏ cắt ở giữa.' },
+            { id: 'k_chi', type: 'katakana', char: 'チ', romaji: 'chi', group: 't', kind: 'basic', tip: '3 nét: Nét phẩy đỉnh, nét ngang dài và nét dọc uốn sang trái.' },
+            { id: 'k_tsu', type: 'katakana', char: 'ツ', romaji: 'tsu', group: 't', kind: 'basic', tip: '3 nét: Hai dấu phẩy xếp ngang trên đỉnh, nét dài kéo từ trên xuống.' },
+            { id: 'k_te', type: 'katakana', char: 'テ', romaji: 'te', group: 't', kind: 'basic', tip: '3 nét: Hai nét ngang song song và một nét phẩy cong từ giữa xuống.' },
+            { id: 'k_to', type: 'katakana', char: 'ト', romaji: 'to', group: 't', kind: 'basic', tip: '2 nét: Nét dọc thẳng đứng và dấu phẩy ngắn đá sang bên phải.' },
+            // Hàng N
+            { id: 'k_na', type: 'katakana', char: 'ナ', romaji: 'na', group: 'n', kind: 'basic', tip: '2 nét: Nét ngang dài và nét dọc uốn cong nhẹ sang bên trái.' },
+            { id: 'k_ni', type: 'katakana', char: 'ニ', romaji: 'ni', group: 'n', kind: 'basic', tip: '2 nét: Hai nét ngang song song, nét dưới dài hơn nét trên.' },
+            { id: 'k_nu', type: 'katakana', char: 'ヌ', romaji: 'nu', group: 'n', kind: 'basic', tip: '2 nét: Nét ngang gập phẩy dài và nét phẩy cắt chéo qua giữa.' },
+            { id: 'k_ne', type: 'katakana', char: 'ネ', romaji: 'ne', group: 'n', kind: 'basic', tip: '4 nét: Dấu chấm trên, nét ngang gập phẩy, nét dọc dưới và phẩy phải.' },
+            { id: 'k_no', type: 'katakana', char: 'ノ', romaji: 'no', group: 'n', kind: 'basic', tip: '1 nét duy nhất: Nét phẩy chéo mượt mà từ trên phải xuống dưới trái.' },
+            // Hàng H
+            { id: 'k_ha', type: 'katakana', char: 'ハ', romaji: 'ha', group: 'h', kind: 'basic', tip: '2 nét: Hai nét phẩy mở rộng sang hai bên giống mái nhà.' },
+            { id: 'k_hi', type: 'katakana', char: 'ヒ', romaji: 'hi', group: 'h', kind: 'basic', tip: '2 nét: Nét ngang ngắn ở giữa và nét dọc gập vuông góc sang phải.' },
+            { id: 'k_fu', type: 'katakana', char: 'フ', romaji: 'fu', group: 'h', kind: 'basic', tip: '1 nét duy nhất: Nét ngang gập góc nhọn kéo chéo xuống dưới trái.' },
+            { id: 'k_he', type: 'katakana', char: 'ヘ', romaji: 'he', group: 'h', kind: 'basic', tip: '1 nét duy nhất: Giống hệt chữ へ của Hiragana với góc nhọn dứt khoát.' },
+            { id: 'k_ho', type: 'katakana', char: 'ホ', romaji: 'ho', group: 'h', kind: 'basic', tip: '4 nét: Chữ thập ở giữa và hai dấu phẩy đối xứng hai bên dưới.' },
+            // Hàng M
+            { id: 'k_ma', type: 'katakana', char: 'マ', romaji: 'ma', group: 'm', kind: 'basic', tip: '2 nét: Nét ngang gập phẩy dài và dấu phẩy nhỏ ở chân nét phẩy.' },
+            { id: 'k_mi', type: 'katakana', char: 'ミ', romaji: 'mi', group: 'm', kind: 'basic', tip: '3 nét: Ba nét ngang ngắn hơi chếch xuống xếp thẳng hàng dọc.' },
+            { id: 'k_mu', type: 'katakana', char: 'ム', romaji: 'mu', group: 'm', kind: 'basic', tip: '2 nét: Nét phẩy gập ngang đáy và dấu phẩy nhỏ khóa góc phải.' },
+            { id: 'k_me', type: 'katakana', char: 'メ', romaji: 'me', group: 'm', kind: 'basic', tip: '2 nét: Nét phẩy dài từ phải sang trái và nét phẩy ngắn cắt chéo.' },
+            { id: 'k_mo', type: 'katakana', char: 'モ', romaji: 'mo', group: 'm', kind: 'basic', tip: '3 nét: Hai nét ngang song song và nét dọc gập vuông góc ở đáy.' },
+            // Hàng Y
+            { id: 'k_ya', type: 'katakana', char: 'ヤ', romaji: 'ya', group: 'y', kind: 'basic', tip: '2 nét: Nét ngang móc nhọn trên đầu và nét chéo cắt thẳng xuống.' },
+            { id: 'k_yu', type: 'katakana', char: 'ユ', romaji: 'yu', group: 'y', kind: 'basic', tip: '2 nét: Nét ngang gập xuống và nét ngang đáy dài hơn.' },
+            { id: 'k_yo', type: 'katakana', char: 'ヨ', romaji: 'yo', group: 'y', kind: 'basic', tip: '3 nét: Giống chữ E ngược: gập vuông góc phải và hai nét ngang.' },
+            // Hàng R
+            { id: 'k_ra', type: 'katakana', char: 'ラ', romaji: 'ra', group: 'r', kind: 'basic', tip: '2 nét: Nét ngang ngắn trên đầu và nét ngang gập phẩy ở dưới.' },
+            { id: 'k_ri', type: 'katakana', char: 'リ', romaji: 'ri', group: 'r', kind: 'basic', tip: '2 nét: Nét dọc trái ngắn, nét dọc phải dài hơn và uốn nhẹ sang trái.' },
+            { id: 'k_ru', type: 'katakana', char: 'ル', romaji: 'ru', group: 'r', kind: 'basic', tip: '2 nét: Nét phẩy trái và nét dọc phải hất nhọn lên góc trên.' },
+            { id: 'k_re', type: 'katakana', char: 'レ', romaji: 're', group: 'r', kind: 'basic', tip: '1 nét duy nhất: Kéo thẳng xuống rồi hất góc nhọn lên sang phải.' },
+            { id: 'k_ro', type: 'katakana', char: 'ロ', romaji: 'ro', group: 'r', kind: 'basic', tip: '3 nét: Hình vuông góc cạnh (nét trái, ngang gập phải, ngang đáy).' },
+            // Hàng W / N
+            { id: 'k_wa', type: 'katakana', char: 'ワ', romaji: 'wa', group: 'w', kind: 'basic', tip: '2 nét: Nét dọc ngắn bên trái, nét ngang gập phẩy dài bên phải.' },
+            { id: 'k_wo', type: 'katakana', char: 'ヲ', romaji: 'wo', group: 'w', kind: 'basic', tip: '3 nét: Hai nét ngang trên và nét phẩy cắt chéo từ giữa xuống.' },
+            { id: 'k_n', type: 'katakana', char: 'ン', romaji: 'n', group: 'w', kind: 'basic', tip: '2 nét: Một dấu phẩy trên và nét hất dài từ dưới lên góc phải.' },
+
+            // KATAKANA DAKUTEN & HANDAKUTEN
+            { id: 'k_ga', type: 'katakana', char: 'ガ', romaji: 'ga', group: 'dakuten', kind: 'dakuten', tip: 'Chữ カ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_gi', type: 'katakana', char: 'ギ', romaji: 'gi', group: 'dakuten', kind: 'dakuten', tip: 'Chữ キ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_gu', type: 'katakana', char: 'グ', romaji: 'gu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ク thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_ge', type: 'katakana', char: 'ゲ', romaji: 'ge', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ケ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_go', type: 'katakana', char: 'ゴ', romaji: 'go', group: 'dakuten', kind: 'dakuten', tip: 'Chữ コ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_za', type: 'katakana', char: 'ザ', romaji: 'za', group: 'dakuten', kind: 'dakuten', tip: 'Chữ サ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_ji', type: 'katakana', char: 'ジ', romaji: 'ji', group: 'dakuten', kind: 'dakuten', tip: 'Chữ シ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_zu', type: 'katakana', char: 'ズ', romaji: 'zu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ス thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_ze', type: 'katakana', char: 'ゼ', romaji: 'ze', group: 'dakuten', kind: 'dakuten', tip: 'Chữ セ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_zo', type: 'katakana', char: 'ゾ', romaji: 'zo', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ソ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_da', type: 'katakana', char: 'ダ', romaji: 'da', group: 'dakuten', kind: 'dakuten', tip: 'Chữ タ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_de', type: 'katakana', char: 'デ', romaji: 'de', group: 'dakuten', kind: 'dakuten', tip: 'Chữ テ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_do', type: 'katakana', char: 'ド', romaji: 'do', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ト thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_ba', type: 'katakana', char: 'バ', romaji: 'ba', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ハ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_bi', type: 'katakana', char: 'ビ', romaji: 'bi', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ヒ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_bu', type: 'katakana', char: 'ブ', romaji: 'bu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ フ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_be', type: 'katakana', char: 'ベ', romaji: 'be', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ヘ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_bo', type: 'katakana', char: 'ボ', romaji: 'bo', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ホ thêm hai dấu phẩy nhỏ (Dakuten).' },
+            { id: 'k_pa', type: 'katakana', char: 'パ', romaji: 'pa', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ハ thêm vòng tròn nhỏ (Handakuten).' },
+            { id: 'k_pi', type: 'katakana', char: 'ピ', romaji: 'pi', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ヒ thêm vòng tròn nhỏ (Handakuten).' },
+            { id: 'k_pu', type: 'katakana', char: 'プ', romaji: 'pu', group: 'dakuten', kind: 'dakuten', tip: 'Chữ フ thêm vòng tròn nhỏ (Handakuten).' },
+            { id: 'k_pe', type: 'katakana', char: 'ペ', romaji: 'pe', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ヘ thêm vòng tròn nhỏ (Handakuten).' },
+            { id: 'k_po', type: 'katakana', char: 'ポ', romaji: 'po', group: 'dakuten', kind: 'dakuten', tip: 'Chữ ホ thêm vòng tròn nhỏ (Handakuten).' }
+        ];
+
+        /**
+         * TRẠNG THÁI ỨNG DỤNG (STATE)
+         */
+        const state = {
+            mode: 'practice',           // 'practice' | 'quiz' | 'chart'
+            alphabet: 'hiragana',       // 'hiragana' | 'katakana' | 'both'
+            group: 'all',               // 'all' | 'basic' | 'a' | 'k' ... | 'mistakes'
+            isShuffled: false,
+            deck: [],
+            currentIndex: 0,
+            
+            // Cài đặt Luyện viết & Canvas
+            showTracing: true,
+            isBlindListen: false,       // Chế độ Chỉ nghe (ẩn chữ, romaji & nét tô mờ)
+            blindRevealed: false,       // Trạng thái đã bấm xem đáp án trong chế độ Chỉ nghe
+            brushColor: '#1E1B18',
+            brushSize: 11,
+            
+            // Cài đặt Kiểm tra
+            quizSubMode: 'write',       // 'write' | 'choice'
+            choiceDirection: 'jp2ro',   // 'jp2ro' (Nhật -> Romaji) | 'ro2jp' (Romaji -> Nhật)
+            choiceAnswered: false,
+
+            // Cài đặt Bảng tra cứu
+            chartTab: 'hiragana',
+
+            // Giọng đọc tiếng Nhật tối ưu
+            preferredJaVoice: null,
+
+            // Thống kê phiên học & Kho từ sai lưu bền vững
+            practicedCount: 0,
+            correctCount: 0,
+            autoRemoveMistake: true,
+            mistakes: new Set(),        // Lưu danh sách ID các chữ hay sai
+            mistakeCounts: {}           // Đếm số lần sai của từng chữ
+        };
+
+        const MISTAKES_STORAGE_KEY = 'kana_studio_mistakes_v1';
+        const SESSION_STORAGE_KEY = 'kana_studio_session_v1';
+
+        // Đối tượng quản lý 2 bảng vẽ Canvas độc lập ('practice' và 'quiz')
+        const canvases = {
+            practice: { el: null, ctx: null, strokes: [], currentStroke: [], isDrawing: false },
+            quiz: { el: null, ctx: null, strokes: [], currentStroke: [], isDrawing: false }
+        };
+
+        /**
+         * KHỞI TẠO ỨNG DỤNG KHI TRANG TẢI XONG
+         */
+        window.onload = function () {
+            loadMistakesFromStorage();
+            initJapaneseVoice();
+            initCanvas('practice');
+            initCanvas('quiz');
+
+            const restored = loadSessionFromStorage();
+            if (!restored) {
+                buildDeck();
+            }
+
+            renderChart();
+            updateStatsUI();
+
+            if (restored) {
+                showToast(`💾 Đã khôi phục phiên học dở (${state.currentIndex + 1}/${state.deck.length})!`);
+            }
+
+            // Lắng nghe sự kiện thay đổi kích thước màn hình để resize canvas mượt mà
+            window.addEventListener('resize', () => {
+                if (state.mode === 'practice') resizeCanvas('practice');
+                if (state.mode === 'quiz' && state.quizSubMode === 'write') resizeCanvas('quiz');
+            });
+        };
+
+        /**
+         * HỆ THỐNG PHÁT ÂM TIẾNG NHẬT (TO, RÕ & KHÔNG LẶP ÂM)
+         */
+        function initJapaneseVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const pickVoice = () => {
+                const voices = window.speechSynthesis.getVoices();
+                if (!voices || voices.length === 0) return;
+                const jaVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes('ja'));
+                if (jaVoices.length === 0) return;
+
+                const preferredNames = ['google', 'nanami', 'haruka', 'kyoko', 'otoya', 'o-ren', 'hattori'];
+                state.preferredJaVoice =
+                    jaVoices.find(v => preferredNames.some(name => v.name.toLowerCase().includes(name))) ||
+                    jaVoices[0];
+            };
+            pickVoice();
+            window.speechSynthesis.onvoiceschanged = pickVoice;
+        }
+
+        // Bảng âm đệm giúp loa thiết bị phát to và rõ các âm ngắn (tránh bị nuốt âm đầu)
+        const CLEAR_SPEECH_MAP = {
+            'う': 'うー', 'ウ': 'ウー',
+            'く': 'くー', 'ク': 'クー',
+            'す': 'すー', 'ス': 'スー',
+            'つ': 'つー', 'ツ': 'ツー',
+            'ぬ': 'ぬー', 'ヌ': 'ヌー',
+            'ふ': 'ふー', 'フ': 'フー',
+            'む': 'むー', 'ム': 'ムー',
+            'ゆ': 'ゆー', 'ユ': 'ユー',
+            'る': 'るー', 'ル': 'ルー',
+            'ん': 'んー', 'ン': 'ンー'
+        };
+
+        let speakDebounceTimer = null;
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window) || !text) return;
+            clearTimeout(speakDebounceTimer);
+            window.speechSynthesis.cancel();
+
+            speakDebounceTimer = setTimeout(() => {
+                const utter = new SpeechSynthesisUtterance(CLEAR_SPEECH_MAP[text] || text);
+                utter.lang = 'ja-JP';
+                if (state.preferredJaVoice) {
+                    utter.voice = state.preferredJaVoice;
+                }
+                utter.volume = 1.0;
+                utter.rate = 0.85;
+                utter.pitch = 1.08;
+                window.speechSynthesis.speak(utter);
+            }, 40);
+        }
+
+        function speakCurrentKana() {
+            const item = state.deck[state.currentIndex];
+            if (item) speakText(item.char);
+        }
+
+        /**
+         * XÂY DỰNG BỘ THẺ HỌC & THUẬT TOÁN ĐẢO VỊ TRÍ TỪ (FISHER-YATES SHUFFLE)
+         */
+        function fisherYatesShuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function buildDeck(targetId = null) {
+            let filtered = KANA_DATA.filter(item => {
+                if (state.alphabet !== 'both' && item.type !== state.alphabet) return false;
+                if (state.group === 'all') return true;
+                if (state.group === 'basic') return item.kind === 'basic';
+                if (state.group === 'mistakes') return state.mistakes.has(item.id);
+                return item.group === state.group;
+            });
+
+            if (filtered.length === 0) {
+                filtered = KANA_DATA.filter(item => item.type === 'hiragana' && item.kind === 'basic');
+            }
+
+            state.deck = state.isShuffled ? fisherYatesShuffle(filtered) : filtered;
+            if (targetId) {
+                const foundIdx = state.deck.findIndex(k => k.id === targetId);
+                state.currentIndex = foundIdx >= 0 ? foundIdx : 0;
+            } else {
+                state.currentIndex = 0;
+            }
+            updateCurrentCardUI();
+        }
+
+        // Bấm nút Đảo Vị Trí
+        function shuffleDeck(notify = false) {
+            state.isShuffled = true;
+            document.getElementById('shuffle-badge').classList.remove('hidden');
+            state.deck = fisherYatesShuffle([...state.deck]);
+            state.currentIndex = 0;
+            updateCurrentCardUI();
+            saveSessionToStorage();
+            if (notify) {
+                showToast(`🔀 Đã đảo ngẫu nhiên vị trí ${state.deck.length} chữ cái!`);
+            }
+        }
+
+        function setAlphabet(alpha) {
+            state.alphabet = alpha;
+            ['hiragana', 'katakana', 'both'].forEach(a => {
+                const btn = document.getElementById(`btn-alpha-${a}`);
+                if (a === alpha) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ai-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-washi-800 hover:bg-washi-200/50';
+                }
+            });
+            buildDeck();
+            saveSessionToStorage();
+        }
+
+        function setGroup(grp) {
+            state.group = grp;
+            buildDeck();
+            saveSessionToStorage();
+        }
+
+        /**
+         * CHUYỂN ĐỔI GIỮA 3 CHẾ ĐỘ: LUYỆN VIẾT / KIỂM TRA / BẢNG CHỮ
+         */
+        function switchMode(newMode, skipSave = false) {
+            state.mode = newMode;
+            ['practice', 'quiz', 'chart'].forEach(m => {
+                const view = document.getElementById(`view-${m}`);
+                const nav = document.getElementById(`nav-${m}`);
+                if (m === newMode) {
+                    view.classList.remove('hidden');
+                    nav.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-aka-600 shadow-sm flex items-center justify-center gap-1.5';
+                } else {
+                    view.classList.add('hidden');
+                    nav.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-washi-800 hover:text-washi-900 flex items-center justify-center gap-1.5';
+                }
+            });
+
+            if (newMode === 'practice') {
+                setTimeout(() => resizeCanvas('practice'), 20);
+            } else if (newMode === 'quiz') {
+                setTimeout(() => resizeCanvas('quiz'), 20);
+            }
+            if (!skipSave) {
+                updateCurrentCardUI();
+                saveSessionToStorage();
+            }
+        }
+
+        /**
+         * CẬP NHẬT GIAO DIỆN THẺ HIỆN TẠI (CHO CẢ LUYỆN VIẾT & KIỂM TRA)
+         */
+        function updateCurrentCardUI(preserveStrokes = false) {
+            const item = state.deck[state.currentIndex];
+            if (!item) return;
+
+            // Đặt lại trạng thái ẩn đáp án mỗi khi chuyển sang thẻ mới trong chế độ Chỉ nghe
+            if (!preserveStrokes) {
+                state.blindRevealed = false;
+            }
+
+            // 1. Cập nhật giao diện Luyện Viết
+            const typeName = item.type === 'hiragana' ? 'Hiragana' : 'Katakana';
+            const groupName = item.group === 'dakuten' ? 'Biến âm' : `Hàng ${item.group.toUpperCase()}`;
+            document.getElementById('practice-type-label').textContent = `${typeName} • ${groupName}`;
+            document.getElementById('practice-counter').textContent = `${state.currentIndex + 1} / ${state.deck.length}`;
+            
+            const pct = ((state.currentIndex + 1) / state.deck.length) * 100;
+            document.getElementById('practice-progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('practice-kana-display').textContent = item.char;
+            document.getElementById('practice-romaji-display').textContent = item.romaji;
+            document.getElementById('practice-tip').textContent = `💡 Mẹo viết: ${item.tip}`;
+            document.getElementById('practice-guide-char').textContent = item.char;
+
+            applyPracticeVisibility();
+            hideScoreBadge();
+            if (!preserveStrokes) {
+                clearCanvas('practice');
+            } else {
+                redrawAllStrokes('practice');
+            }
+
+            // 2. Cập nhật giao diện Kiểm Tra
+            document.getElementById('quiz-progress').textContent = `${state.currentIndex + 1} / ${state.deck.length}`;
+            
+            // 2a. Kiểm tra tự viết
+            document.getElementById('quiz-write-badge').textContent = `Viết chữ ${typeName} tương ứng`;
+            document.getElementById('quiz-write-prompt').textContent = item.romaji;
+            document.getElementById('quiz-answer-char').textContent = item.char;
+            document.getElementById('quiz-answer-reveal').classList.add('hidden');
+            document.getElementById('quiz-write-step1').classList.remove('hidden');
+            document.getElementById('quiz-write-step2').classList.add('hidden');
+            if (!preserveStrokes) {
+                clearCanvas('quiz');
+            } else {
+                redrawAllStrokes('quiz');
+            }
+
+            // 2b. Kiểm tra trắc nghiệm đảo đáp án
+            renderQuizChoiceQuestion(item);
+        }
+
+        function nextKana() {
+            state.currentIndex = (state.currentIndex + 1) % state.deck.length;
+            updateCurrentCardUI();
+            saveSessionToStorage();
+            speakCurrentKana();
+        }
+
+        function prevKana() {
+            state.currentIndex = (state.currentIndex - 1 + state.deck.length) % state.deck.length;
+            updateCurrentCardUI();
+            saveSessionToStorage();
+            speakCurrentKana();
+        }
+
+        /**
+         * HỆ THỐNG BẢNG VẼ CANVAS (HỖ TRỢ CHUỘT & CẢM ỨNG ĐA ĐIỂM)
+         */
+        function initCanvas(key) {
+            const canvas = document.getElementById(`${key}-canvas`);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            canvases[key].el = canvas;
+            canvases[key].ctx = ctx;
+
+            resizeCanvas(key);
+
+            // Sự kiện chuột
+            canvas.addEventListener('mousedown', (e) => startStroke(key, getPointerPos(canvas, e)));
+            canvas.addEventListener('mousemove', (e) => moveStroke(key, getPointerPos(canvas, e)));
+            window.addEventListener('mouseup', () => endStroke(key));
+
+            // Sự kiện cảm ứng (Touchscreen / Bút Stylus)
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (e.touches.length > 0) {
+                    startStroke(key, getPointerPos(canvas, e.touches[0]));
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length > 0) {
+                    moveStroke(key, getPointerPos(canvas, e.touches[0]));
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                endStroke(key);
+            }, { passive: false });
+        }
+
+        function resizeCanvas(key) {
+            const obj = canvases[key];
+            if (!obj || !obj.el) return;
+            const rect = obj.el.parentElement.getBoundingClientRect();
+            if (rect.width === 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            obj.el.width = rect.width * dpr;
+            obj.el.height = rect.height * dpr;
+            obj.ctx.scale(dpr, dpr);
+            redrawAllStrokes(key);
+        }
+
+        function getPointerPos(canvas, event) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top
+            };
+        }
+
+        function startStroke(key, pos) {
+            const obj = canvases[key];
+            obj.isDrawing = true;
+            obj.currentStroke = {
+                color: state.brushColor,
+                size: state.brushSize,
+                points: [pos]
+            };
+            drawDot(obj.ctx, pos, state.brushColor, state.brushSize);
+        }
+
+        function moveStroke(key, pos) {
+            const obj = canvases[key];
+            if (!obj.isDrawing) return;
+            const pts = obj.currentStroke.points;
+            const lastPt = pts[pts.length - 1];
+            pts.push(pos);
+
+            // Vẽ nét cong mượt mà (Quadratic curve interpolation)
+            obj.ctx.beginPath();
+            obj.ctx.strokeStyle = obj.currentStroke.color;
+            obj.ctx.lineWidth = obj.currentStroke.size;
+            obj.ctx.lineCap = 'round';
+            obj.ctx.lineJoin = 'round';
+            obj.ctx.moveTo(lastPt.x, lastPt.y);
+            obj.ctx.lineTo(pos.x, pos.y);
+            obj.ctx.stroke();
+        }
+
+        function endStroke(key) {
+            const obj = canvases[key];
+            if (!obj.isDrawing) return;
+            obj.isDrawing = false;
+            if (obj.currentStroke && obj.currentStroke.points.length > 0) {
+                obj.strokes.push(obj.currentStroke);
+                saveSessionToStorage();
+            }
+            obj.currentStroke = null;
+        }
+
+        function drawDot(ctx, pos, color, size) {
+            ctx.beginPath();
+            ctx.fillStyle = color;
+            ctx.arc(pos.x, pos.y, size / 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function redrawAllStrokes(key) {
+            const obj = canvases[key];
+            if (!obj || !obj.el) return;
+            const dpr = window.devicePixelRatio || 1;
+            obj.ctx.clearRect(0, 0, obj.el.width / dpr, obj.el.height / dpr);
+
+            for (const stroke of obj.strokes) {
+                if (stroke.points.length === 1) {
+                    drawDot(obj.ctx, stroke.points[0], stroke.color, stroke.size);
+                    continue;
+                }
+                obj.ctx.beginPath();
+                obj.ctx.strokeStyle = stroke.color;
+                obj.ctx.lineWidth = stroke.size;
+                obj.ctx.lineCap = 'round';
+                obj.ctx.lineJoin = 'round';
+                obj.ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+                for (let i = 1; i < stroke.points.length; i++) {
+                    obj.ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+                }
+                obj.ctx.stroke();
+            }
+        }
+
+        function undoStroke(key) {
+            const obj = canvases[key];
+            if (obj.strokes.length > 0) {
+                obj.strokes.pop();
+                redrawAllStrokes(key);
+                saveSessionToStorage();
+            }
+        }
+
+        function clearCanvas(key, skipSave = false) {
+            const obj = canvases[key];
+            if (!obj || !obj.el) return;
+            obj.strokes = [];
+            const dpr = window.devicePixelRatio || 1;
+            obj.ctx.clearRect(0, 0, obj.el.width / dpr, obj.el.height / dpr);
+            hideScoreBadge();
+            if (!skipSave) saveSessionToStorage();
+        }
+
+        // Đổi màu mực & cỡ bút
+        function setBrushColor(color, btnEl) {
+            state.brushColor = color;
+            document.querySelectorAll('.color-btn').forEach(b => {
+                b.classList.remove('ring-2', 'ring-offset-2', 'ring-ai-600');
+            });
+            btnEl.classList.add('ring-2', 'ring-offset-2', 'ring-ai-600');
+        }
+
+        function setBrushSize(size, btnEl) {
+            state.brushSize = size;
+            document.querySelectorAll('.size-btn').forEach(b => {
+                b.className = 'size-btn px-2 py-0.5 rounded-lg text-xs font-semibold text-washi-800 hover:bg-white transition';
+            });
+            btnEl.className = 'size-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-white text-ai-700 shadow-sm transition';
+        }
+
+        function toggleTracingGuide() {
+            state.showTracing = document.getElementById('toggle-tracing').checked;
+            applyPracticeVisibility();
+            saveSessionToStorage();
+        }
+
+        // Bật / Tắt chế độ Chỉ nghe (Ẩn chữ, Romaji & nét tô mờ)
+        function toggleBlindListenMode() {
+            state.isBlindListen = document.getElementById('toggle-blind-listen').checked;
+            state.blindRevealed = false;
+            applyPracticeVisibility();
+            saveSessionToStorage();
+
+            if (state.isBlindListen) {
+                showToast('🎧 Đã bật chế độ Chỉ nghe: Ẩn mặt chữ & nét mẫu!');
+                speakCurrentKana();
+            } else {
+                showToast('👁️ Đã hiển thị lại mặt chữ và gợi ý.');
+            }
+        }
+
+        // Cập nhật hiển thị thẻ & nét mẫu mờ theo trạng thái Chỉ nghe / Xem đáp án
+        function applyPracticeVisibility() {
+            const normalCard = document.getElementById('practice-normal-card');
+            const blindCard = document.getElementById('practice-blind-card');
+            const overlay = document.getElementById('practice-guide-overlay');
+            const tracingRow = document.getElementById('tracing-toggle-row');
+
+            if (state.isBlindListen && !state.blindRevealed) {
+                // Đang ẩn chữ để nghe viết
+                normalCard.classList.add('hidden');
+                blindCard.classList.remove('hidden');
+                blindCard.classList.add('flex');
+                overlay.style.opacity = '0';
+                tracingRow.classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                // Hiện bình thường hoặc đã bấm "Xem đáp án"
+                normalCard.classList.remove('hidden');
+                blindCard.classList.add('hidden');
+                blindCard.classList.remove('flex');
+                tracingRow.classList.remove('opacity-50', 'pointer-events-none');
+
+                // Nếu vừa bấm xem đáp án trong chế độ Chỉ nghe thì hiện cả nét mẫu mờ để đối chiếu
+                const shouldShowTrace = state.isBlindListen ? true : state.showTracing;
+                overlay.style.opacity = shouldShowTrace ? '1' : '0';
+            }
+        }
+
+        // Mở đáp án khi đang ở chế độ Chỉ nghe
+        function revealPracticeBlindAnswer() {
+            state.blindRevealed = true;
+            applyPracticeVisibility();
+            speakCurrentKana();
+        }
+
+        /**
+         * ĐÁNH GIÁ ĐỘ KHỚP NÉT VIẾT (PIXEL OVERLAP COMPARISON)
+         */
+        function evaluateHandwriting() {
+            const obj = canvases.practice;
+            if (obj.strokes.length === 0) {
+                showToast('✍️ Bạn hãy viết chữ vào ô vuông trước khi kiểm tra nhé!');
+                return;
+            }
+
+            // Nếu đang ở chế độ Chỉ nghe thì tự động mở đáp án & chữ mẫu mờ để người dùng đối chiếu nét viết
+            if (state.isBlindListen && !state.blindRevealed) {
+                state.blindRevealed = true;
+                applyPracticeVisibility();
+            }
+
+            const item = state.deck[state.currentIndex];
+            const size = 200; // Kích thước chuẩn hóa để so sánh pixel nhanh & chính xác
+
+            // 1. Tạo canvas ảo chứa nét vẽ của người dùng
+            const userOff = document.createElement('canvas');
+            userOff.width = size;
+            userOff.height = size;
+            const uCtx = userOff.getContext('2d');
+            uCtx.drawImage(obj.el, 0, 0, size, size);
+
+            // 2. Tạo canvas ảo chứa chữ mẫu chuẩn
+            const refOff = document.createElement('canvas');
+            refOff.width = size;
+            refOff.height = size;
+            const rCtx = refOff.getContext('2d');
+            rCtx.fillStyle = '#000000';
+            rCtx.textAlign = 'center';
+            rCtx.textBaseline = 'middle';
+            rCtx.font = '600 140px "Klee One", "Noto Sans JP", serif';
+            rCtx.fillText(item.char, size / 2, size / 2 + 5);
+
+            const uData = uCtx.getImageData(0, 0, size, size).data;
+            const rData = rCtx.getImageData(0, 0, size, size).data;
+
+            let userPixels = 0;
+            let refPixels = 0;
+            let overlapPixels = 0;
+
+            for (let i = 3; i < uData.length; i += 4) {
+                const uDrawn = uData[i] > 40;
+                const rDrawn = rData[i] > 40;
+                if (uDrawn) userPixels++;
+                if (rDrawn) refPixels++;
+                if (uDrawn && rDrawn) overlapPixels++;
+            }
+
+            // Tính tỷ lệ bao phủ nét mẫu và độ chính xác không lem ra ngoài
+            const recall = refPixels > 0 ? (overlapPixels / refPixels) : 0;
+            const precision = userPixels > 0 ? (overlapPixels / userPixels) : 0;
+            
+            // Công thức F1-score điều chỉnh thân thiện cho nét viết tay
+            let rawScore = (recall * 0.65 + precision * 0.35) * 145;
+            const score = Math.min(99, Math.max(15, Math.round(rawScore)));
+
+            const badge = document.getElementById('practice-score-badge');
+            const title = document.getElementById('score-title');
+            const desc = document.getElementById('score-desc');
+
+            badge.classList.remove('hidden');
+            if (score >= 78) {
+                title.className = 'font-bold text-sm text-emerald-400';
+                title.textContent = `Độ khớp nét: ${score}% — Tuyệt vời!`;
+                desc.textContent = 'Bố cục cân đối trong ô Genkouyoushi, nét chữ rất chuẩn.';
+                speakCurrentKana();
+            } else if (score >= 50) {
+                title.className = 'font-bold text-sm text-amber-300';
+                title.textContent = `Độ khớp nét: ${score}% — Khá tốt!`;
+                desc.textContent = 'Bạn đã viết đúng dáng chữ, thử căn chỉnh vào tâm ô vuông thêm chút nữa.';
+            } else {
+                title.className = 'font-bold text-sm text-rose-400';
+                title.textContent = `Độ khớp nét: ${score}% — Cần căn chỉnh lại`;
+                desc.textContent = 'Nét viết hơi lệch hoặc thiếu nét so với mẫu. Đã tự động thêm vào Kho từ sai!';
+                addMistake(item.id, true);
+            }
+        }
+
+        function hideScoreBadge() {
+            document.getElementById('practice-score-badge').classList.add('hidden');
+        }
+
+        function recordPracticeResult(isGood) {
+            const item = state.deck[state.currentIndex];
+            state.practicedCount++;
+            if (isGood) {
+                state.correctCount++;
+                if (state.autoRemoveMistake && state.mistakes.has(item.id)) {
+                    removeMistake(item.id);
+                    showToast(`🎉 Tuyệt vời! Đã gỡ "${item.char}" khỏi danh sách từ sai.`);
+                }
+                updateStatsUI();
+                nextKana();
+            } else {
+                addMistake(item.id);
+                updateStatsUI();
+                showToast(`📌 Đã gộp "${item.char} (${item.romaji})" vào Kho từ sai!`);
+                nextKana();
+            }
+        }
+
+        /**
+         * CHẾ ĐỘ KIỂM TRA (QUIZ): TỰ VIẾT & TRẮC NGHIỆM ĐẢO ĐÁP ÁN
+         */
+        function setQuizSubMode(sub, skipSave = false) {
+            state.quizSubMode = sub;
+            const btnWrite = document.getElementById('btn-quiz-write');
+            const btnChoice = document.getElementById('btn-quiz-choice');
+            const subWrite = document.getElementById('quiz-sub-write');
+            const subChoice = document.getElementById('quiz-sub-choice');
+
+            if (sub === 'write') {
+                btnWrite.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-ai-700 shadow-sm transition';
+                btnChoice.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-washi-800 hover:text-washi-900 transition';
+                subWrite.classList.remove('hidden');
+                subChoice.classList.add('hidden');
+                setTimeout(() => resizeCanvas('quiz'), 20);
+            } else {
+                btnChoice.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-ai-700 shadow-sm transition';
+                btnWrite.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-washi-800 hover:text-washi-900 transition';
+                subChoice.classList.remove('hidden');
+                subWrite.classList.add('hidden');
+                renderQuizChoiceQuestion(state.deck[state.currentIndex]);
+            }
+            if (!skipSave) saveSessionToStorage();
+        }
+
+        // Bước 1 của kiểm tra tự viết: Hiện đáp án
+        function revealQuizWriteAnswer() {
+            if (canvases.quiz.strokes.length === 0) {
+                showToast('✍️ Hãy thử viết chữ trước khi xem đáp án nhé!');
+                return;
+            }
+            document.getElementById('quiz-answer-reveal').classList.remove('hidden');
+            document.getElementById('quiz-write-step1').classList.add('hidden');
+            document.getElementById('quiz-write-step2').classList.remove('hidden');
+            speakCurrentKana();
+        }
+
+        // Bước 2 của kiểm tra tự viết: Chấm điểm
+        function submitQuizWrite(isCorrect) {
+            const item = state.deck[state.currentIndex];
+            state.practicedCount++;
+            if (isCorrect) {
+                state.correctCount++;
+                if (state.autoRemoveMistake) removeMistake(item.id);
+            } else {
+                addMistake(item.id);
+            }
+            updateStatsUI();
+            nextKana();
+        }
+
+        // Đổi chiều câu hỏi trắc nghiệm (Chữ Nhật -> Romaji hoặc Romaji -> Chữ Nhật)
+        function toggleChoiceDirection() {
+            state.choiceDirection = state.choiceDirection === 'jp2ro' ? 'ro2jp' : 'jp2ro';
+            renderQuizChoiceQuestion(state.deck[state.currentIndex]);
+            saveSessionToStorage();
+        }
+
+        // Render câu hỏi trắc nghiệm với 4 đáp án bị đảo vị trí ngẫu nhiên
+        function renderQuizChoiceQuestion(targetItem) {
+            if (!targetItem) return;
+            state.choiceAnswered = false;
+
+            const dirLabel = document.getElementById('quiz-choice-direction-label');
+            const typeEl = document.getElementById('quiz-choice-type');
+            const questionEl = document.getElementById('quiz-choice-question');
+            const grid = document.getElementById('quiz-options-grid');
+            const feedback = document.getElementById('quiz-choice-feedback');
+
+            feedback.classList.add('hidden');
+            typeEl.textContent = targetItem.type.toUpperCase();
+
+            if (state.choiceDirection === 'jp2ro') {
+                dirLabel.textContent = 'Chọn phiên âm Romaji đúng cho chữ sau:';
+                questionEl.textContent = targetItem.char;
+                questionEl.className = 'font-jp text-7xl sm:text-8xl font-bold text-washi-900 my-2 select-none';
+            } else {
+                dirLabel.textContent = `Chọn chữ ${targetItem.type === 'hiragana' ? 'Hiragana' : 'Katakana'} đúng cho âm:`;
+                questionEl.textContent = targetItem.romaji;
+                questionEl.className = 'font-sans text-6xl sm:text-7xl font-extrabold text-aka-600 my-3 select-none';
+            }
+
+            // Lấy 3 đáp án gây nhiễu cùng bảng chữ cái (không trùng romaji)
+            const pool = KANA_DATA.filter(k => k.type === targetItem.type && k.romaji !== targetItem.romaji);
+            const distractors = fisherYatesShuffle(pool).slice(0, 3);
+            const options = fisherYatesShuffle([targetItem, ...distractors]);
+
+            grid.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                const isTarget = opt.id === targetItem.id;
+                const labelText = state.choiceDirection === 'jp2ro' ? opt.romaji : opt.char;
+                const fontClass = state.choiceDirection === 'jp2ro' ? 'font-sans text-2xl font-bold' : 'font-jp text-4xl font-semibold';
+
+                btn.className = `quiz-opt-btn py-4 px-4 rounded-2xl bg-white hover:bg-washi-100 border-2 border-washi-200 text-washi-900 ${fontClass} shadow-xs transition active:scale-95`;
+                btn.textContent = labelText;
+                btn.onclick = () => handleQuizChoiceSelect(btn, isTarget, targetItem);
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleQuizChoiceSelect(clickedBtn, isCorrect, targetItem) {
+            if (state.choiceAnswered) return;
+            state.choiceAnswered = true;
+            state.practicedCount++;
+
+            const feedback = document.getElementById('quiz-choice-feedback');
+            const allBtns = document.querySelectorAll('.quiz-opt-btn');
+
+            allBtns.forEach(b => {
+                b.disabled = true;
+                const expectedText = state.choiceDirection === 'jp2ro' ? targetItem.romaji : targetItem.char;
+                if (b.textContent === expectedText) {
+                    b.className = b.className.replace('bg-white hover:bg-washi-100 border-washi-200', 'bg-emerald-500/15 border-emerald-600 text-emerald-800');
+                }
+            });
+
+            if (isCorrect) {
+                state.correctCount++;
+                if (state.autoRemoveMistake) removeMistake(targetItem.id);
+                feedback.className = 'mt-4 p-3 rounded-xl text-center text-sm font-semibold bg-emerald-500/15 text-emerald-800';
+                feedback.textContent = `✓ Chính xác! ${targetItem.char} đọc là "${targetItem.romaji}".`;
+                speakText(targetItem.char);
+            } else {
+                addMistake(targetItem.id);
+                clickedBtn.className = clickedBtn.className.replace('bg-white hover:bg-washi-100 border-washi-200', 'bg-aka-500/15 border-aka-500 text-aka-700');
+                feedback.className = 'mt-4 p-3 rounded-xl text-center text-sm font-semibold bg-aka-500/15 text-aka-700';
+                feedback.textContent = `✕ Chưa đúng! Đáp án là ${targetItem.char} (${targetItem.romaji}). Đã gộp vào Kho từ sai.`;
+                speakText(targetItem.char);
+            }
+
+            updateStatsUI();
+            setTimeout(() => {
+                nextKana();
+            }, 1350);
+        }
+
+        /**
+         * THỐNG KÊ TIẾN ĐỘ & QUẢN LÝ KHO TỪ SAI (LƯU LOCALSTORAGE & GỘP LUYỆN TẬP)
+         */
+        function loadMistakesFromStorage() {
+            try {
+                const raw = localStorage.getItem(MISTAKES_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.ids)) {
+                    state.mistakes = new Set(parsed.ids);
+                }
+                if (parsed.counts && typeof parsed.counts === 'object') {
+                    state.mistakeCounts = parsed.counts;
+                }
+            } catch (e) {
+                // Bỏ qua lỗi storage nếu ở chế độ ẩn danh hạn chế
+            }
+        }
+
+        function saveMistakesToStorage() {
+            try {
+                localStorage.setItem(MISTAKES_STORAGE_KEY, JSON.stringify({
+                    ids: Array.from(state.mistakes),
+                    counts: state.mistakeCounts
+                }));
+            } catch (e) {}
+        }
+
+        /**
+         * LƯU & KHÔI PHỤC TOÀN BỘ PHIÊN LÀM VIỆC ĐANG HỌC DỞ (LOCALSTORAGE)
+         */
+        function saveSessionToStorage() {
+            try {
+                if (!state.deck || state.deck.length === 0) return;
+                const payload = {
+                    mode: state.mode,
+                    alphabet: state.alphabet,
+                    group: state.group,
+                    isShuffled: state.isShuffled,
+                    deckIds: state.deck.map(k => k.id),
+                    currentIndex: state.currentIndex,
+                    showTracing: state.showTracing,
+                    isBlindListen: state.isBlindListen,
+                    quizSubMode: state.quizSubMode,
+                    choiceDirection: state.choiceDirection,
+                    chartTab: state.chartTab,
+                    practicedCount: state.practicedCount,
+                    correctCount: state.correctCount,
+                    autoRemoveMistake: state.autoRemoveMistake,
+                    practiceStrokes: canvases.practice.strokes,
+                    quizStrokes: canvases.quiz.strokes,
+                    savedAt: Date.now()
+                };
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt chặn localStorage
+            }
+        }
+
+        function loadSessionFromStorage() {
+            try {
+                const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+                if (!raw) return false;
+                const saved = JSON.parse(raw);
+                if (!saved || !Array.isArray(saved.deckIds) || saved.deckIds.length === 0) return false;
+
+                // Ánh xạ lại đúng danh sách thẻ & thứ tự đã đảo từ phiên trước
+                const restoredDeck = saved.deckIds
+                    .map(id => KANA_DATA.find(k => k.id === id))
+                    .filter(Boolean);
+
+                if (restoredDeck.length === 0) return false;
+
+                state.deck = restoredDeck;
+                state.currentIndex = Math.min(Math.max(0, saved.currentIndex || 0), restoredDeck.length - 1);
+                state.alphabet = saved.alphabet || 'hiragana';
+                state.group = saved.group || 'all';
+                state.isShuffled = Boolean(saved.isShuffled);
+                state.showTracing = saved.showTracing !== undefined ? Boolean(saved.showTracing) : true;
+                state.isBlindListen = Boolean(saved.isBlindListen);
+                state.quizSubMode = saved.quizSubMode || 'write';
+                state.choiceDirection = saved.choiceDirection || 'jp2ro';
+                state.chartTab = saved.chartTab || 'hiragana';
+                state.practicedCount = Number(saved.practicedCount) || 0;
+                state.correctCount = Number(saved.correctCount) || 0;
+                state.autoRemoveMistake = saved.autoRemoveMistake !== undefined ? Boolean(saved.autoRemoveMistake) : true;
+
+                // Đồng bộ lại các nút trên thanh lọc & tùy chọn
+                ['hiragana', 'katakana', 'both'].forEach(a => {
+                    const btn = document.getElementById(`btn-alpha-${a}`);
+                    btn.className = a === state.alphabet
+                        ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ai-600 text-white shadow-sm'
+                        : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-washi-800 hover:bg-washi-200/50';
+                });
+
+                updateStatsUI();
+                document.getElementById('group-select').value = state.group;
+                if (state.isShuffled) {
+                    document.getElementById('shuffle-badge').classList.remove('hidden');
+                }
+                document.getElementById('toggle-tracing').checked = state.showTracing;
+                document.getElementById('toggle-blind-listen').checked = state.isBlindListen;
+                const autoRemoveEl = document.getElementById('toggle-auto-remove-mistake');
+                if (autoRemoveEl) autoRemoveEl.checked = state.autoRemoveMistake;
+
+                // Khôi phục nét viết đang dở trên bảng Canvas
+                if (Array.isArray(saved.practiceStrokes)) {
+                    canvases.practice.strokes = saved.practiceStrokes;
+                }
+                if (Array.isArray(saved.quizStrokes)) {
+                    canvases.quiz.strokes = saved.quizStrokes;
+                }
+
+                // Khôi phục tab Bảng tra cứu & Chế độ Kiểm tra
+                setChartTab(state.chartTab, true);
+                setQuizSubMode(state.quizSubMode, true);
+                switchMode(saved.mode || 'practice', true);
+                updateCurrentCardUI(true);
+
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function resetStudySession() {
+            try {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+            } catch (e) {}
+
+            state.alphabet = 'hiragana';
+            state.group = 'all';
+            state.isShuffled = false;
+            state.currentIndex = 0;
+            state.practicedCount = 0;
+            state.correctCount = 0;
+            state.showTracing = true;
+            state.isBlindListen = false;
+            state.blindRevealed = false;
+
+            document.getElementById('shuffle-badge').classList.add('hidden');
+            document.getElementById('group-select').value = 'all';
+            document.getElementById('toggle-tracing').checked = true;
+            document.getElementById('toggle-blind-listen').checked = false;
+
+            ['hiragana', 'katakana', 'both'].forEach(a => {
+                const btn = document.getElementById(`btn-alpha-${a}`);
+                btn.className = a === 'hiragana'
+                    ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ai-600 text-white shadow-sm'
+                    : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-washi-800 hover:bg-washi-200/50';
+            });
+
+            buildDeck();
+            updateStatsUI();
+            saveSessionToStorage();
+            showToast('↺ Đã đặt lại phiên học mới từ đầu!');
+        }
+
+        function addMistake(id, silent = false) {
+            state.mistakes.add(id);
+            state.mistakeCounts[id] = (state.mistakeCounts[id] || 0) + 1;
+            saveMistakesToStorage();
+            updateStatsUI();
+            renderChart();
+            if (!silent) {
+                const item = KANA_DATA.find(k => k.id === id);
+                if (item) {
+                    showToast(`🔥 Đã gộp "${item.char} (${item.romaji})" vào Kho từ sai!`);
+                }
+            }
+        }
+
+        function removeMistake(id) {
+            state.mistakes.delete(id);
+            delete state.mistakeCounts[id];
+            saveMistakesToStorage();
+            updateStatsUI();
+            renderChart();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('stat-practiced').textContent = state.practicedCount;
+            const acc = state.practicedCount > 0
+                ? Math.round((state.correctCount / state.practicedCount) * 100) + '%'
+                : '--%';
+            document.getElementById('stat-accuracy').textContent = acc;
+            saveSessionToStorage();
+
+            const mCount = state.mistakes.size;
+            document.getElementById('stat-mistakes-count').textContent = mCount;
+            document.getElementById('quick-mistakes-badge').textContent = mCount;
+            const modalTotal = document.getElementById('modal-mistakes-total');
+            if (modalTotal) modalTotal.textContent = mCount;
+
+            const quickBtn = document.getElementById('btn-quick-mistakes');
+            if (mCount > 0) {
+                quickBtn.className = 'px-3.5 py-2 rounded-xl bg-aka-500 hover:bg-aka-600 text-white border border-aka-600 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95';
+                document.getElementById('quick-mistakes-badge').className = 'px-1.5 py-0.2 rounded-full bg-white text-aka-600 text-[11px] font-extrabold';
+            } else {
+                quickBtn.className = 'px-3.5 py-2 rounded-xl bg-aka-500/10 hover:bg-aka-500/20 text-aka-700 border border-aka-500/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95';
+                document.getElementById('quick-mistakes-badge').className = 'px-1.5 py-0.2 rounded-full bg-aka-500 text-white text-[11px] font-extrabold';
+            }
+
+            const optMistakes = document.getElementById('opt-mistakes');
+            optMistakes.textContent = `🔥 Chữ hay sai đã gộp (${mCount})`;
+            optMistakes.disabled = mCount === 0;
+        }
+
+        function openMistakesModal() {
+            const modal = document.getElementById('mistakes-modal');
+            const container = document.getElementById('mistakes-list-container');
+            const btnPractice = document.getElementById('btn-practice-mistakes');
+            const btnQuiz = document.getElementById('btn-quiz-mistakes');
+            const btnClear = document.getElementById('btn-clear-mistakes');
+
+            document.getElementById('modal-mistakes-total').textContent = state.mistakes.size;
+            modal.classList.remove('hidden');
+
+            if (state.mistakes.size === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-washi-800/70 text-sm">
+                        🎉 Tuyệt vời! Kho từ sai hiện đang trống.<br>
+                        <span class="text-xs text-washi-800/55">Khi bạn viết lệch nét hoặc chọn sai, chữ sẽ tự động gộp vào đây.</span>
+                    </div>
+                `;
+                btnPractice.classList.add('hidden');
+                btnQuiz.classList.add('hidden');
+                btnClear.classList.add('hidden');
+                return;
+            }
+
+            btnPractice.classList.remove('hidden');
+            btnQuiz.classList.remove('hidden');
+            btnClear.classList.remove('hidden');
+
+            const mistakeItems = Array.from(state.mistakes)
+                .map(id => KANA_DATA.find(k => k.id === id))
+                .filter(Boolean);
+
+            const hiraMistakes = mistakeItems.filter(i => i.type === 'hiragana');
+            const kataMistakes = mistakeItems.filter(i => i.type === 'katakana');
+
+            const renderGroup = (title, list) => {
+                if (list.length === 0) return '';
+                let section = `<div class="mb-3"><div class="text-[11px] font-bold uppercase tracking-wider text-washi-800/60 mb-1.5">${title} (${list.length})</div><div class="grid grid-cols-3 sm:grid-cols-4 gap-2">`;
+                list.forEach(item => {
+                    const count = state.mistakeCounts[item.id] || 1;
+                    section += `
+                        <div class="relative group bg-white border border-washi-200 hover:border-aka-500 rounded-xl p-2.5 flex flex-col items-center text-center transition shadow-2xs">
+                            <button onclick="event.stopPropagation(); removeSingleMistakeFromModal('${item.id}')" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-washi-100 hover:bg-aka-500 hover:text-white text-washi-800/70 text-[10px] flex items-center justify-center transition" title="Xóa chữ này khỏi danh sách sai">✕</button>
+                            <div onclick="speakText('${item.char}')" class="cursor-pointer w-full flex flex-col items-center">
+                                <span class="text-[10px] font-bold text-aka-600/80">Sai ${count}x</span>
+                                <span class="font-jp text-3xl font-bold text-washi-900 my-0.5">${item.char}</span>
+                                <span class="text-xs font-bold text-ai-700">${item.romaji}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                section += `</div></div>`;
+                return section;
+            };
+
+            container.innerHTML = renderGroup('Bảng Hiragana', hiraMistakes) + renderGroup('Bảng Katakana', kataMistakes);
+        }
+
+        function removeSingleMistakeFromModal(id) {
+            removeMistake(id);
+            openMistakesModal();
+            if (state.group === 'mistakes') {
+                buildDeck();
+            }
+        }
+
+        function closeMistakesModal() {
+            document.getElementById('mistakes-modal').classList.add('hidden');
+        }
+
+        function clearMistakes() {
+            state.mistakes.clear();
+            state.mistakeCounts = {};
+            saveMistakesToStorage();
+            updateStatsUI();
+            renderChart();
+            closeMistakesModal();
+            if (state.group === 'mistakes') {
+                state.group = 'all';
+                document.getElementById('group-select').value = 'all';
+                buildDeck();
+            }
+            showToast('Đã xóa sạch danh sách từ sai.');
+        }
+
+        // Gộp tất cả từ sai (cả Hiragana & Katakana) và mở ngay chế độ Luyện Viết hoặc Kiểm Tra
+        function activateMistakePractice(targetMode = 'practice', shouldShuffle = true) {
+            if (state.mistakes.size === 0) {
+                showToast('🎉 Bạn chưa có từ sai nào! Hãy luyện tập hoặc kiểm tra trước nhé.');
+                return;
+            }
+            closeMistakesModal();
+            state.alphabet = 'both';
+            ['hiragana', 'katakana', 'both'].forEach(a => {
+                const btn = document.getElementById(`btn-alpha-${a}`);
+                btn.className = a === 'both'
+                    ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ai-600 text-white shadow-sm'
+                    : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-washi-800 hover:bg-washi-200/50';
+            });
+
+            state.group = 'mistakes';
+            document.getElementById('group-select').value = 'mistakes';
+            state.isShuffled = shouldShuffle;
+            if (shouldShuffle) {
+                document.getElementById('shuffle-badge').classList.remove('hidden');
+            }
+
+            buildDeck();
+            switchMode(targetMode);
+            speakCurrentKana();
+            const modeText = targetMode === 'quiz' ? 'Kiểm tra' : 'Luyện viết';
+            showToast(`🔥 Đã gộp ${state.mistakes.size} từ sai vào chế độ ${modeText}!`);
+        }
+
+        function practiceMistakesNow() {
+            activateMistakePractice('practice', true);
+        }
+
+        /**
+         * BẢNG TRA CỨU CHỮ CÁI (FULL KANA CHART)
+         */
+        function setChartTab(tab, skipSave = false) {
+            state.chartTab = tab;
+            const tabHira = document.getElementById('chart-tab-hiragana');
+            const tabKata = document.getElementById('chart-tab-katakana');
+            if (tab === 'hiragana') {
+                tabHira.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-aka-600 shadow-sm';
+                tabKata.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-washi-800';
+            } else {
+                tabKata.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-aka-600 shadow-sm';
+                tabHira.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-washi-800';
+            }
+            renderChart();
+            if (!skipSave) saveSessionToStorage();
+        }
+
+        function renderChart() {
+            const basicGrid = document.getElementById('chart-grid-basic');
+            const dakutenGrid = document.getElementById('chart-grid-dakuten');
+            basicGrid.innerHTML = '';
+            dakutenGrid.innerHTML = '';
+
+            // Bố cục chuẩn Gojuon (các ô trống cho hàng Y và W được chèn null để căn đúng 5 cột A-I-U-E-O)
+            const basicOrder = [
+                'a','i','u','e','o',
+                'ka','ki','ku','ke','ko',
+                'sa','shi','su','se','so',
+                'ta','chi','tsu','te','to',
+                'na','ni','nu','ne','no',
+                'ha','hi','fu','he','ho',
+                'ma','mi','mu','me','mo',
+                'ya', null, 'yu', null, 'yo',
+                'ra','ri','ru','re','ro',
+                'wa', null, 'n', null, 'wo'
+            ];
+
+            basicOrder.forEach(rom => {
+                if (!rom) {
+                    const empty = document.createElement('div');
+                    empty.className = 'rounded-xl bg-washi-100/40 border border-dashed border-washi-200';
+                    basicGrid.appendChild(empty);
+                    return;
+                }
+                const item = KANA_DATA.find(k => k.type === state.chartTab && k.romaji === rom && k.kind === 'basic');
+                if (item) basicGrid.appendChild(createChartCell(item));
+            });
+
+            // Biến âm Dakuten & Handakuten
+            const dakutenItems = KANA_DATA.filter(k => k.type === state.chartTab && k.kind === 'dakuten');
+            dakutenItems.forEach(item => {
+                dakutenGrid.appendChild(createChartCell(item));
+            });
+        }
+
+        function createChartCell(item) {
+            const cell = document.createElement('button');
+            const isMistake = state.mistakes.has(item.id);
+            cell.className = `group relative p-2.5 sm:p-3.5 rounded-2xl bg-white hover:bg-aka-500 hover:text-white border ${isMistake ? 'border-aka-500 ring-1 ring-aka-500/30' : 'border-washi-200'} shadow-2xs flex flex-col items-center justify-center transition active:scale-95`;
+            cell.innerHTML = `
+                <span class="font-jp text-2xl sm:text-3xl font-semibold leading-none">${item.char}</span>
+                <span class="text-xs font-medium text-washi-800/70 group-hover:text-white/90 mt-1.5">${item.romaji}</span>
+                <span class="hidden sm:block text-[10px] text-ai-600 group-hover:text-white/80 mt-0.5 opacity-0 group-hover:opacity-100 transition">Luyện viết →</span>
+            `;
+            cell.onclick = () => {
+                speakText(item.char);
+                state.alphabet = item.type;
+                state.group = 'all';
+                document.getElementById('group-select').value = 'all';
+                setAlphabet(item.type);
+                buildDeck(item.id);
+                switchMode('practice');
+            };
+            return cell;
+        }
+
+        /**
+         * THÔNG BÁO NỔI (TOAST)
+         */
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
